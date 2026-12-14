@@ -17,7 +17,7 @@ namespace TTHFerchoFX
     {
         private bool logged;
 
-        private const float MoonRadiusDeg = 1.1f;
+        private const float MoonRadiusDeg = 2.1f; // bigger than the real 0.26 degrees, reads well on screen
         private const int MaxPoints = 70;      // per wake, one every 0.2 s = 14 s
         private const float SampleEvery = 0.2f;
         // To the Horizon's cloud pass (AfterImageEffectsOpaque) repaints the whole sky, so anything drawn before it is lost.
@@ -117,7 +117,7 @@ namespace TTHFerchoFX
                     {
                         // ponytail: drawn over the clouds, so cloud cover only dims it; reading TTH's cloud buffer would hide it properly.
                         float a = (Dev.ForceNight ? 1f : SkyRules.MoonAlpha(sunY)) * (1f - 0.85f * TTH_Weather.Coverage);
-                        blend.color = new Color(1f, 1f, 1f, a);
+                        blend.color = new Color(1.7f, 1.7f, 1.75f, a); // HDR boost so tonemapping leaves it bright
                         float s = d * Mathf.Tan(MoonRadiusDeg * Mathf.Deg2Rad);
                         skyCmd.DrawMesh(moon, Matrix4x4.TRS(camPos + dir * d, Quaternion.LookRotation(dir), Vector3.one * s), blend);
                         moonDir = dir; moonLight = a;
@@ -146,10 +146,12 @@ namespace TTHFerchoFX
                 {
                     // Moon path on the water: a strip toward the moon, narrow near you and wide far out.
                     Vector3 flat = new Vector3(moonDir.x, 0f, moonDir.z).normalized;
-                    float k = moonLight * night * 0.35f;
+                    float k = moonLight * night * 1.4f;
                     reflectMat.color = new Color(k, k, k, 1f);
-                    seaCmd.DrawMesh(path, Matrix4x4.TRS(new Vector3(camPos.x, TTH_Main.Origin.y + 0.4f, camPos.z), Quaternion.LookRotation(flat),
-                        new Vector3(260f, 1f, 3500f)), reflectMat);
+                    Glitter();
+                    // A little above the mean sea so most wave crests do not slice it into bands.
+                    seaCmd.DrawMesh(path, Matrix4x4.TRS(new Vector3(camPos.x, TTH_Main.Origin.y + 2.5f, camPos.z), Quaternion.LookRotation(flat),
+                        new Vector3(320f, 1f, 4000f)), reflectMat);
                 }
                 if (cfg.GlowingSeaOn && night > 0.01f && BuildWakes(night))
                 {
@@ -238,45 +240,75 @@ namespace TTHFerchoFX
 
         // ---- meshes ----
 
-        // Unit strip on the XZ plane, z 0..1 ahead: bright centre line fading to the sides and both ends; widens with z.
-        private static Mesh BuildPath()
+        // Moon path: a strip on the XZ plane, z 0..1 ahead, widening with distance. Brightness is an envelope
+        // (bright centre line, soft sides and ends) times moving noise, so it glitters like light on waves.
+        private const int PathRows = 64, PathCols = 13;
+        private float[] pathEnv;
+        private Color[] pathColors;
+
+        private Mesh BuildPath()
         {
-            var vs = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
-            const int rows = 24;
-            float[] across = { -1f, -0.35f, 0f, 0.35f, 1f };
-            float[] glow = { 0f, 0.45f, 1f, 0.45f, 0f };
-            for (int r = 0; r <= rows; r++)
+            var vs = new List<Vector3>(); var ts = new List<int>();
+            pathEnv = new float[(PathRows + 1) * PathCols];
+            for (int r = 0; r <= PathRows; r++)
             {
-                float z = r / (float)rows;
-                float w = Mathf.Lerp(0.08f, 1f, z);
-                float end = Mathf.Clamp01(z * 6f) * (1f - z);
-                for (int c = 0; c < across.Length; c++)
+                float z = r / (float)PathRows;
+                float w = Mathf.Lerp(0.06f, 1f, Mathf.Sqrt(z));
+                float end = Mathf.Clamp01(z * 8f) * Mathf.Pow(1f - z, 0.7f);
+                for (int c = 0; c < PathCols; c++)
                 {
-                    vs.Add(new Vector3(across[c] * w, 0f, z));
-                    float b = glow[c] * end;
-                    cs.Add(new Color(0.75f * b, 0.82f * b, 0.95f * b, 1f));
+                    float x = c / (float)(PathCols - 1) * 2f - 1f;
+                    vs.Add(new Vector3(x * w, 0f, z));
+                    pathEnv[r * PathCols + c] = Mathf.Exp(-x * x * 5f) * end;
                     if (r > 0 && c > 0)
                     {
-                        int i = r * across.Length + c, up = i - across.Length;
+                        int i = r * PathCols + c, up = i - PathCols;
                         ts.Add(up - 1); ts.Add(up); ts.Add(i - 1); ts.Add(i - 1); ts.Add(up); ts.Add(i);
                     }
                 }
             }
-            return Make("Fercho Moon Path", vs, cs, ts);
+            pathColors = new Color[pathEnv.Length];
+            var m = new Mesh { name = "Fercho Moon Path" };
+            m.MarkDynamic();
+            m.SetVertices(vs); m.SetColors(pathColors); m.SetTriangles(ts, 0);
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f);
+            return m;
         }
 
-        // Unit disc in XY: soft halo, the disc with darker edge, then a few grey seas.
+        private void Glitter()
+        {
+            float t = Time.time;
+            for (int r = 0; r <= PathRows; r++)
+                for (int c = 0; c < PathCols; c++)
+                {
+                    int i = r * PathCols + c;
+                    float n = Mathf.PerlinNoise(c * 0.9f + t * 0.35f, r * 0.55f - t * 0.8f);
+                    float b = pathEnv[i] * (0.25f + 1.5f * n * n * n);
+                    pathColors[i] = new Color(0.8f * b, 0.86f * b, 1f * b, 1f);
+                }
+            path.colors = pathColors;
+        }
+
         private static Mesh BuildMoon()
         {
             var vs = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
-            Ring(vs, cs, ts, Vector2.zero, 1f, 4f, new Color(0.75f, 0.8f, 0.9f, 0.18f), new Color(0.75f, 0.8f, 0.9f, 0f), 48);
-            Disc(vs, cs, ts, Vector2.zero, 1f, new Color(0.97f, 0.96f, 0.92f, 1f), new Color(0.8f, 0.79f, 0.76f, 1f), 48);
-            Color sea = new Color(0.62f, 0.62f, 0.62f, 0.55f), seaEdge = new Color(0.62f, 0.62f, 0.62f, 0f);
-            Disc(vs, cs, ts, new Vector2(-0.25f, 0.3f), 0.32f, sea, seaEdge, 20);
-            Disc(vs, cs, ts, new Vector2(0.2f, 0.35f), 0.22f, sea, seaEdge, 20);
-            Disc(vs, cs, ts, new Vector2(0.05f, -0.05f), 0.25f, sea, seaEdge, 20);
-            Disc(vs, cs, ts, new Vector2(-0.45f, -0.15f), 0.2f, sea, seaEdge, 20);
-            Disc(vs, cs, ts, new Vector2(0.15f, -0.55f), 0.12f, sea * 0.9f, seaEdge, 16);
+            // Glow: a wide faint one and a tighter brighter one.
+            Ring(vs, cs, ts, Vector2.zero, 1f, 6f, new Color(0.7f, 0.78f, 0.95f, 0.10f), new Color(0.7f, 0.78f, 0.95f, 0f), 64);
+            Ring(vs, cs, ts, Vector2.zero, 1f, 1.8f, new Color(0.9f, 0.92f, 1f, 0.28f), new Color(0.9f, 0.92f, 1f, 0f), 64);
+            // Disc: bright centre, slightly darker limb.
+            Disc(vs, cs, ts, Vector2.zero, 1f, new Color(1f, 0.99f, 0.95f, 1f), new Color(0.86f, 0.85f, 0.82f, 1f), 64);
+            // Maria (dark seas), placed roughly like the real near side.
+            Color mare = new Color(0.55f, 0.56f, 0.6f, 0.7f), clear = new Color(0.55f, 0.56f, 0.6f, 0f);
+            var maria = new (float x, float y, float r)[] {
+                (-0.42f, 0.38f, 0.30f), (-0.15f, 0.42f, 0.22f), (0.12f, 0.30f, 0.20f), (0.34f, 0.18f, 0.17f), (0.28f, 0.44f, 0.14f),
+                (-0.55f, 0.02f, 0.26f), (-0.30f, -0.05f, 0.18f), (0.05f, -0.02f, 0.16f), (0.45f, -0.12f, 0.13f), (-0.12f, -0.30f, 0.15f) };
+            foreach (var m in maria) Disc(vs, cs, ts, new Vector2(m.x, m.y), m.r, mare, clear, 24);
+            // A few bright young craters.
+            Color bright = new Color(1f, 1f, 1f, 0.6f), none = new Color(1f, 1f, 1f, 0f);
+            Disc(vs, cs, ts, new Vector2(-0.12f, -0.68f), 0.09f, bright, none, 16);
+            Disc(vs, cs, ts, new Vector2(-0.48f, 0.22f), 0.05f, bright, none, 12);
+            Disc(vs, cs, ts, new Vector2(0.55f, 0.35f), 0.05f, bright, none, 12);
+            Disc(vs, cs, ts, new Vector2(0.30f, -0.50f), 0.06f, new Color(0.7f, 0.7f, 0.72f, 0.5f), new Color(0.7f, 0.7f, 0.72f, 0f), 12);
             return Make("Fercho Moon", vs, cs, ts);
         }
 
