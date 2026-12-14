@@ -53,28 +53,55 @@ namespace TTHFerchoFX
             // Distance eats the high frequencies.
             LowPass(s, Lerp(2500f, 220f, farness));
             LowPass(s, Lerp(4000f, 300f, farness));
-            Normalize(s, 0.9f);
+            Normalize(s, 1f);
+            SoftClip(s, 1.8f); // denser, ~25 % louder at the same peak
+            Normalize(s, 0.95f);
             return s;
         }
 
-        // N-wave: two sharp pressure jumps ("ba-boom") and a short tail.
+        // Two N-waves (bow and tail shock: "BOOM-boom"), then a ~2 s rolling tail with a few echoes.
         public static float[] SonicBoom(int seed)
         {
             var rnd = new Random(seed);
-            var s = new float[(int)(1.6f * Rate)];
-            float gap = 0.10f + 0.08f * (float)rnd.NextDouble();
-            int a = (int)(0.02f * Rate), b = a + (int)(gap * Rate);
-            for (int i = a; i < b; i++) s[i] = 1f - 2f * (i - a) / (float)(b - a); // linear ramp +1 -> -1
+            var s = new float[(int)(3.2f * Rate)];
+            float gap = 0.11f + 0.06f * (float)rnd.NextDouble();
+            NWave(s, (int)(0.01f * Rate), gap, 1f);
+            NWave(s, (int)((0.01f + gap + 0.09f + 0.05f * rnd.NextDouble()) * Rate), gap * 0.9f, 0.75f);
+
+            // Rumble tail: brown noise rolling off over about 2 s.
             float brown = 0f;
-            for (int i = b; i < s.Length; i++)
+            int start = (int)(0.05f * Rate);
+            for (int i = start; i < s.Length; i++)
             {
-                brown = brown * 0.996f + (float)(rnd.NextDouble() * 2 - 1) * 0.08f;
-                float t = (float)(i - b) / Rate;
-                s[i] += brown * (float)Math.Exp(-3.5f * t);
+                brown = brown * 0.997f + (float)(rnd.NextDouble() * 2 - 1) * 0.06f;
+                float t = (float)(i - start) / Rate;
+                s[i] += brown * 1.4f * (float)Math.Exp(-1.6f * t) * Clamp01(t * 8f);
             }
-            LowPass(s, 1800f);
-            Normalize(s, 0.95f);
+            // Echoes off the sea and hills.
+            var dry = (float[])s.Clone();
+            foreach (var (delay, gain) in new[] { (0.35f, 0.35f), (0.8f, 0.22f), (1.4f, 0.12f) })
+            {
+                int off = (int)(delay * Rate);
+                for (int i = off; i < s.Length; i++) s[i] += dry[i - off] * gain;
+            }
+            LowPass(s, 1600f);
+            Normalize(s, 1f);
+            SoftClip(s, 2.6f); // punchy and loud
+            Normalize(s, 0.97f);
             return s;
+        }
+
+        private static void NWave(float[] s, int at, float seconds, float amp)
+        {
+            int len = (int)(seconds * Rate);
+            for (int i = 0; i < len && at + i < s.Length; i++) s[at + i] += amp * (1f - 2f * i / (float)len); // +1 -> -1
+        }
+
+        // tanh saturation: raises loudness without raising the peak.
+        public static void SoftClip(float[] s, float drive)
+        {
+            float k = (float)Math.Tanh(drive);
+            for (int i = 0; i < s.Length; i++) s[i] = (float)Math.Tanh(drive * s[i]) / k;
         }
 
         public enum Bed { Wind, Rain, Surf }

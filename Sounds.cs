@@ -100,9 +100,10 @@ namespace TTHFerchoFX
                 float cutoff = altitude < 0f ? 700f : 22000f;
                 foreach (var f in filters) f.cutoffFrequency = cutoff;
 
+                float storm = TTH_Weather.Towers; // storm clouds: louder wind and heavier rain on top of the plain rain bed
                 SetAmbience(paused ? 0f : master,
-                    cfg.WindVolume * SoundRules.Wind(TTH_Sea.WindSpeed, altitude),
-                    cfg.RainVolume * SoundRules.Rain(TTH_Weather.Rain, altitude),
+                    cfg.WindVolume * SoundRules.Wind(TTH_Sea.WindSpeed, altitude) * (1f + 1.5f * storm),
+                    cfg.RainVolume * SoundRules.Rain(TTH_Weather.Rain, altitude) * (1f + 0.7f * storm),
                     cfg.SurfVolume * SoundRules.Surf(TTH_Sea.SeaHs, altitude));
                 if (paused || master <= 0f) return;
 
@@ -177,7 +178,7 @@ namespace TTHFerchoFX
                     booms.Add(mc, det);
                 }
                 if (det.Update(d, speed, now))
-                    Queue(SoundRules.Delay(d), boom[rnd.Next(boom.Length)], master * SoundRules.BoomLevel * SoundRules.BoomVolume(d),
+                    Queue(0f, boom[rnd.Next(boom.Length)], master * SoundRules.BoomLevel * SoundRules.BoomVolume(d),
                         Vector3.Dot(to.normalized, right), 0.95f + 0.1f * (float)rnd.NextDouble());
             }
         }

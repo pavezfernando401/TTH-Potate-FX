@@ -13,7 +13,7 @@ namespace TTHFerchoFX
         public const float ThunderLevel = 1.0f;
         public const float BoomLevel = 1.0f;
         public const float WindLevel = 0.60f;
-        public const float RainLevel = 0.15f;
+        public const float RainLevel = 0.12f;
         public const float SurfLevel = 0.55f;
 
         public static float Delay(float metres) => metres / SpeedOfSound;

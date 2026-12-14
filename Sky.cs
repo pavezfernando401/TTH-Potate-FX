@@ -30,8 +30,10 @@ namespace TTHFerchoFX
 
         private Camera cam;
         private CommandBuffer skyCmd, seaCmd;
-        private Material blend, additive, rainbowMat;
-        private Mesh moon, rainbow, wakes;
+        private Material blend, additive, rainbowMat, reflectMat;
+        private Mesh moon, rainbow, wakes, path;
+        private Vector3 moonDir;
+        private float moonLight;
         private readonly Dictionary<MainConstruct, Trail> trails = new Dictionary<MainConstruct, Trail>();
         private readonly List<MainConstruct> drop = new List<MainConstruct>();
         private readonly List<Vector3> v = new List<Vector3>();
@@ -47,6 +49,8 @@ namespace TTHFerchoFX
             blend = NewMat(sh, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha);
             additive = NewMat(sh, BlendMode.One, BlendMode.One);
             rainbowMat = NewMat(sh, BlendMode.One, BlendMode.One);
+            reflectMat = NewMat(sh, BlendMode.One, BlendMode.One);
+            path = BuildPath();
             moon = BuildMoon();
             rainbow = BuildRainbow();
             wakes = new Mesh { name = "Fercho Wakes" };
@@ -100,9 +104,10 @@ namespace TTHFerchoFX
                 Vector3 toSun = -sunT.forward;
                 float sunY = toSun.y;
                 Vector3 camPos = cam.transform.position;
-                float d = cam.farClipPlane * 0.97f;
+                float d = SkyDistance(cam);
                 bool underwater = camPos.y < TTH_Main.Origin.y;
 
+                moonLight = 0f;
                 if (cfg.MoonOn && !underwater)
                 {
                     // Opposite the sun, tilted so it rides a bit higher than the sun did.
@@ -115,10 +120,11 @@ namespace TTHFerchoFX
                         blend.color = new Color(1f, 1f, 1f, a);
                         float s = d * Mathf.Tan(MoonRadiusDeg * Mathf.Deg2Rad);
                         skyCmd.DrawMesh(moon, Matrix4x4.TRS(camPos + dir * d, Quaternion.LookRotation(dir), Vector3.one * s), blend);
+                        moonDir = dir; moonLight = a;
                     }
                 }
 
-                if (cfg.RainbowOn)
+                if (cfg.RainbowOn && sunY > 0.02f) // never at night, forced or not
                 {
                     float k = (Dev.ForceRainbow ? 1f : SkyRules.Rainbow(sunY, TTH_Weather.Rain, underwater)) * 0.45f;
                     if (k > 0.001f)
@@ -136,6 +142,15 @@ namespace TTHFerchoFX
                 }
 
                 float night = Dev.ForceNight ? 1f : SkyRules.Night(sunY);
+                if (moonLight > 0.01f && night > 0.01f && moonDir.y > 0.02f)
+                {
+                    // Moon path on the water: a strip toward the moon, narrow near you and wide far out.
+                    Vector3 flat = new Vector3(moonDir.x, 0f, moonDir.z).normalized;
+                    float k = moonLight * night * 0.35f;
+                    reflectMat.color = new Color(k, k, k, 1f);
+                    seaCmd.DrawMesh(path, Matrix4x4.TRS(new Vector3(camPos.x, TTH_Main.Origin.y + 0.4f, camPos.z), Quaternion.LookRotation(flat),
+                        new Vector3(260f, 1f, 3500f)), reflectMat);
+                }
                 if (cfg.GlowingSeaOn && night > 0.01f && BuildWakes(night))
                 {
                     additive.color = Color.white;
@@ -211,7 +226,44 @@ namespace TTHFerchoFX
             return true;
         }
 
+        // Distance for sky objects: inside the camera's real far plane (taken from the projection, which the game
+        // and To the Horizon may set nearer than farClipPlane), else they get cut in a circle around the view centre.
+        private static float SkyDistance(Camera cam)
+        {
+            Matrix4x4 m = cam.projectionMatrix;
+            float far = m.m23 / (m.m22 + 1f);
+            if (float.IsNaN(far) || far <= 0f) far = cam.farClipPlane;
+            return Mathf.Clamp(Mathf.Min(far, cam.farClipPlane) * 0.8f, 300f, 20000f);
+        }
+
         // ---- meshes ----
+
+        // Unit strip on the XZ plane, z 0..1 ahead: bright centre line fading to the sides and both ends; widens with z.
+        private static Mesh BuildPath()
+        {
+            var vs = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
+            const int rows = 24;
+            float[] across = { -1f, -0.35f, 0f, 0.35f, 1f };
+            float[] glow = { 0f, 0.45f, 1f, 0.45f, 0f };
+            for (int r = 0; r <= rows; r++)
+            {
+                float z = r / (float)rows;
+                float w = Mathf.Lerp(0.08f, 1f, z);
+                float end = Mathf.Clamp01(z * 6f) * (1f - z);
+                for (int c = 0; c < across.Length; c++)
+                {
+                    vs.Add(new Vector3(across[c] * w, 0f, z));
+                    float b = glow[c] * end;
+                    cs.Add(new Color(0.75f * b, 0.82f * b, 0.95f * b, 1f));
+                    if (r > 0 && c > 0)
+                    {
+                        int i = r * across.Length + c, up = i - across.Length;
+                        ts.Add(up - 1); ts.Add(up); ts.Add(i - 1); ts.Add(i - 1); ts.Add(up); ts.Add(i);
+                    }
+                }
+            }
+            return Make("Fercho Moon Path", vs, cs, ts);
+        }
 
         // Unit disc in XY: soft halo, the disc with darker edge, then a few grey seas.
         private static Mesh BuildMoon()
