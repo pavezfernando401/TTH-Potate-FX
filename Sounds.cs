@@ -33,7 +33,7 @@ namespace TTHFerchoFX
         // Developer buttons: play right now, in front of the camera.
         public void TestThunder(bool far) => Queue(0f, thunder[far ? thunder.Length - 1 : 0], Master() * SoundRules.ThunderLevel * (far ? 0.6f : 1f), 0f, 1f);
         public void TestBoom() => Queue(0f, boom[rnd.Next(boom.Length)], Master() * SoundRules.BoomLevel, 0f, 1f);
-        private static float Master() => ProfileManager.Instance.GetModule<MAudio>().SoundVolume;
+        private static float Master() => 1f;
 
         private void Start()
         {
@@ -92,7 +92,8 @@ namespace TTHFerchoFX
                 Vector3 origin = TTH_Main.Origin;
                 float altitude = camPos.y - origin.y;
                 FerchoConfig.Data cfg = FerchoConfig.Get().D;
-                float master = cfg.SoundsOn ? ProfileManager.Instance.GetModule<MAudio>().SoundVolume : 0f;
+                // The game already scales every sound by its effects volume (AudioListener.volume); do not apply it twice.
+                float master = cfg.SoundsOn ? 1f : 0f;
                 bool paused = Time.timeScale <= 0f;
 
                 // Under the sea everything is muffled.

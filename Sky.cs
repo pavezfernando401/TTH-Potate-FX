@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BrilliantSkies.Core.Logger;
+using BrilliantSkies.Environments;
 using BrilliantSkies.Ftd.Cameras;
 using ToTheHorizon;
 using ToTheHorizon.Clouds;
@@ -14,16 +15,16 @@ namespace TTHFerchoFX
     // wakes before the image effects so they bloom.
     public class Sky : MonoBehaviour
     {
-        // The game's real sun (BrilliantSkies DirectionalSun), caught by a Harmony postfix; RenderSettings.sun is not it.
-        public static Transform Sun;
+        private bool logged;
 
         private const float MoonRadiusDeg = 1.1f;
         private const int MaxPoints = 70;      // per wake, one every 0.2 s = 14 s
         private const float SampleEvery = 0.2f;
-        // Moon and rainbow just before To the Horizon's clouds (AfterImageEffectsOpaque) so clouds cover them;
-        // wakes after the transparent sea.
-        private const CameraEvent SkyEvent = CameraEvent.BeforeImageEffectsOpaque;
-        private const CameraEvent SeaEvent = CameraEvent.BeforeImageEffects;
+        // To the Horizon's cloud pass (AfterImageEffectsOpaque) repaints the whole sky, so anything drawn before it is lost.
+        // Moon and rainbow go after it, before the transparent sea (which then hides what is under the horizon);
+        // wakes go right after the sea.
+        private const CameraEvent SkyEvent = CameraEvent.BeforeForwardAlpha;
+        private const CameraEvent SeaEvent = CameraEvent.AfterForwardAlpha;
 
         private sealed class Trail { public Vector3[] p = new Vector3[MaxPoints]; public float[] t = new float[MaxPoints]; public int n; public float seen; }
 
@@ -87,8 +88,16 @@ namespace TTHFerchoFX
                 skyCmd.Clear();
                 seaCmd.Clear();
                 var cfg = FerchoConfig.Get().D;
-                if (Sun == null) return;
-                Vector3 toSun = -Sun.forward;
+                // The game's real sun, the same one To the Horizon reads; RenderSettings.sun is not it.
+                Transform sunT = FtdEnvironmentManager.Instance?.Sky?.Sun?.Transform;
+                if (!logged)
+                {
+                    logged = true;
+                    AdvLogger.LogInfo("TTH FERCHO FX - SKY: drawing on " + cam.name + " (far " + cam.farClipPlane.ToString("0") + " m), sun "
+                        + (sunT != null ? "found" : "MISSING"), (LogOptions)0);
+                }
+                if (sunT == null) return;
+                Vector3 toSun = -sunT.forward;
                 float sunY = toSun.y;
                 Vector3 camPos = cam.transform.position;
                 float d = cam.farClipPlane * 0.97f;
@@ -98,9 +107,11 @@ namespace TTHFerchoFX
                 {
                     // Opposite the sun, tilted so it rides a bit higher than the sun did.
                     Vector3 dir = (Quaternion.AngleAxis(25f, Vector3.Cross(toSun, Vector3.up).normalized) * -toSun).normalized;
+                    if (Dev.ForceNight && dir.y < 0.3f) { dir.y = Mathf.Abs(dir.y) + 0.3f; dir.Normalize(); } // daytime test: lift it into view
                     if (dir.y > -0.05f)
                     {
-                        float a = Dev.ForceNight ? 1f : SkyRules.MoonAlpha(sunY);
+                        // ponytail: drawn over the clouds, so cloud cover only dims it; reading TTH's cloud buffer would hide it properly.
+                        float a = (Dev.ForceNight ? 1f : SkyRules.MoonAlpha(sunY)) * (1f - 0.85f * TTH_Weather.Coverage);
                         blend.color = new Color(1f, 1f, 1f, a);
                         float s = d * Mathf.Tan(MoonRadiusDeg * Mathf.Deg2Rad);
                         skyCmd.DrawMesh(moon, Matrix4x4.TRS(camPos + dir * d, Quaternion.LookRotation(dir), Vector3.one * s), blend);
@@ -113,7 +124,14 @@ namespace TTHFerchoFX
                     if (k > 0.001f)
                     {
                         rainbowMat.color = new Color(k, k, k, 1f);
-                        skyCmd.DrawMesh(rainbow, Matrix4x4.TRS(camPos, Quaternion.LookRotation(-toSun), Vector3.one * d), rainbowMat);
+                        Vector3 anti = -toSun;
+                        if (Dev.ForceRainbow && anti.y < -0.34f) // sun too high for a visible bow: pretend it sits 20 degrees up
+                        {
+                            Vector3 flat = new Vector3(anti.x, 0f, anti.z);
+                            flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : cam.transform.forward;
+                            anti = (flat * 0.94f + Vector3.down * 0.34f).normalized;
+                        }
+                        skyCmd.DrawMesh(rainbow, Matrix4x4.TRS(camPos, Quaternion.LookRotation(anti), Vector3.one * d), rainbowMat);
                     }
                 }
 

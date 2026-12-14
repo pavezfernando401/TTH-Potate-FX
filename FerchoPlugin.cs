@@ -1,7 +1,6 @@
 using System;
 using BrilliantSkies.Core.Logger;
 using BrilliantSkies.Core.Timing;
-using BrilliantSkies.Environments.Skies.Sun;
 using BrilliantSkies.Modding;
 using BrilliantSkies.Ui.Consoles;
 using BrilliantSkies.Ui.Consoles.Examples;
@@ -24,14 +23,12 @@ namespace TTHFerchoFX
                 harmony.Patch(AccessTools.Method(typeof(OptionsMenuUi), "BuildInterface"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(AddMenu))));
                 Guard.Install(harmony);
-                harmony.Patch(AccessTools.Method(typeof(DirectionalSun), "Update"),
-                    postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(CatchSun))));
                 harmony.Patch(AccessTools.Method(typeof(ToTheHorizon.Clouds.TTH_Weather), "Sample"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(Dev), nameof(Dev.WeatherPostfix))));
             }
             catch (Exception ex)
             {
-                AdvLogger.LogError("TTH FERCHO FX - a patch failed (menu, sun or weather): " + ex.Message, (LogOptions)0);
+                AdvLogger.LogError("TTH FERCHO FX - a patch failed (menu or weather): " + ex.Message, (LogOptions)0);
             }
             GameEvents.StartEvent.RegWithEvent((Action)OnStart, false);
         }
@@ -40,8 +37,6 @@ namespace TTHFerchoFX
         {
             __result?.AllScreens.Add(new FerchoScreen(__result, FerchoConfig.Get()));
         }
-
-        private static void CatchSun(DirectionalSun __instance) => Sky.Sun = __instance?.Transform;
 
         private void OnStart()
         {
