@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using BrilliantSkies.Core.Logger;
+using ToTheHorizon;
+using ToTheHorizon.Clouds;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace TTHFerchoFX
+{
+    // Moon, rainbow and glowing wakes, drawn with procedural meshes (no textures) through command buffers
+    // on the main camera: moon and rainbow right after the sky so To the Horizon's clouds still cover them,
+    // wakes before the image effects so they bloom.
+    public class Sky : MonoBehaviour
+    {
+        private const float MoonRadiusDeg = 1.1f;
+        private const int MaxPoints = 70;      // per wake, one every 0.2 s = 14 s
+        private const float SampleEvery = 0.2f;
+
+        private sealed class Trail { public Vector3[] p = new Vector3[MaxPoints]; public float[] t = new float[MaxPoints]; public int n; public float seen; }
+
+        private Camera cam;
+        private CommandBuffer skyCmd, seaCmd;
+        private Material blend, additive, rainbowMat;
+        private Mesh moon, rainbow, wakes;
+        private readonly Dictionary<MainConstruct, Trail> trails = new Dictionary<MainConstruct, Trail>();
+        private readonly List<MainConstruct> drop = new List<MainConstruct>();
+        private readonly List<Vector3> v = new List<Vector3>();
+        private readonly List<Color> c = new List<Color>();
+        private readonly List<int> tri = new List<int>();
+        private float nextSample;
+        private int errors;
+
+        private void Start()
+        {
+            Shader sh = Shader.Find("Hidden/Internal-Colored");
+            if (sh == null) { AdvLogger.LogError("TTH FERCHO FX - SKY: no shader, sky effects off", (LogOptions)0); enabled = false; return; }
+            blend = NewMat(sh, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha);
+            additive = NewMat(sh, BlendMode.One, BlendMode.One);
+            rainbowMat = NewMat(sh, BlendMode.One, BlendMode.One);
+            moon = BuildMoon();
+            rainbow = BuildRainbow();
+            wakes = new Mesh { name = "Fercho Wakes" };
+            wakes.MarkDynamic();
+            skyCmd = new CommandBuffer { name = "Fercho Moon+Rainbow" };
+            seaCmd = new CommandBuffer { name = "Fercho Glowing Sea" };
+            Camera.onPreCull += Draw;
+        }
+
+        private static Material NewMat(Shader sh, BlendMode src, BlendMode dst)
+        {
+            var m = new Material(sh) { hideFlags = HideFlags.HideAndDontSave };
+            m.SetInt("_SrcBlend", (int)src);
+            m.SetInt("_DstBlend", (int)dst);
+            m.SetInt("_Cull", (int)CullMode.Off);
+            m.SetInt("_ZWrite", 0);
+            m.SetInt("_ZTest", (int)CompareFunction.LessEqual);
+            return m;
+        }
+
+        private void Update()
+        {
+            try
+            {
+                Camera main = Camera.main;
+                if (main != cam) { Detach(); cam = main; if (cam != null) { cam.AddCommandBuffer(CameraEvent.AfterSkybox, skyCmd); cam.AddCommandBuffer(CameraEvent.BeforeImageEffects, seaCmd); } }
+                if (Time.time >= nextSample) { nextSample = Time.time + SampleEvery; SampleWakes(); }
+            }
+            catch (Exception ex) { Fail(ex); }
+        }
+
+        private void Draw(Camera which)
+        {
+            if (which != cam || cam == null) return;
+            try
+            {
+                skyCmd.Clear();
+                seaCmd.Clear();
+                var cfg = FerchoConfig.Get().D;
+                Light sun = RenderSettings.sun;
+                if (sun == null) return;
+                Vector3 toSun = -sun.transform.forward;
+                float sunY = toSun.y;
+                Vector3 camPos = cam.transform.position;
+                float d = cam.farClipPlane * 0.9f;
+                bool underwater = camPos.y < TTH_Main.Origin.y;
+
+                if (cfg.MoonOn && !underwater)
+                {
+                    // Opposite the sun, tilted so it rides a bit higher than the sun did.
+                    Vector3 dir = (Quaternion.AngleAxis(25f, Vector3.Cross(toSun, Vector3.up).normalized) * -toSun).normalized;
+                    if (dir.y > -0.05f)
+                    {
+                        float a = SkyRules.MoonAlpha(sunY);
+                        blend.color = new Color(1f, 1f, 1f, a);
+                        float s = d * Mathf.Tan(MoonRadiusDeg * Mathf.Deg2Rad);
+                        skyCmd.DrawMesh(moon, Matrix4x4.TRS(camPos + dir * d, Quaternion.LookRotation(dir), Vector3.one * s), blend);
+                    }
+                }
+
+                if (cfg.RainbowOn)
+                {
+                    float k = SkyRules.Rainbow(sunY, TTH_Weather.Rain, underwater) * 0.45f;
+                    if (k > 0.001f)
+                    {
+                        rainbowMat.color = new Color(k, k, k, 1f);
+                        skyCmd.DrawMesh(rainbow, Matrix4x4.TRS(camPos, Quaternion.LookRotation(-toSun), Vector3.one * d), rainbowMat);
+                    }
+                }
+
+                float night = SkyRules.Night(sunY);
+                if (cfg.GlowingSeaOn && night > 0.01f && BuildWakes(night))
+                {
+                    additive.color = Color.white;
+                    seaCmd.DrawMesh(wakes, Matrix4x4.identity, additive);
+                }
+            }
+            catch (Exception ex) { Fail(ex); }
+        }
+
+        // ---- glowing wakes ----
+
+        private void SampleWakes()
+        {
+            var list = StaticConstructablesManager.Constructables;
+            if (list == null || cam == null) return;
+            float sea = TTH_Main.Origin.y;
+            Vector3 camPos = cam.transform.position;
+            float now = Time.time;
+            for (int i = 0; i < list.Count; i++)
+            {
+                MainConstruct mc = list[i];
+                if (mc == null || ((AllConstruct)mc).Destroyed) continue;
+                Transform tr = ((AllConstruct)mc).myTransform;
+                if (tr == null) continue;
+                Vector3 p = tr.position;
+                Vector3 vel = ((AllConstruct)mc).Velocity;
+                bool onWater = Mathf.Abs(p.y - sea) < 8f && new Vector2(vel.x, vel.z).magnitude > SkyRules.WakeMinSpeed;
+                if (!onWater || (p - camPos).sqrMagnitude > 4000f * 4000f) continue;
+                if (!trails.TryGetValue(mc, out var t)) trails.Add(mc, t = new Trail());
+                if (t.n > 0 && (new Vector2(p.x, p.z) - new Vector2(t.p[t.n - 1].x, t.p[t.n - 1].z)).sqrMagnitude > 200f * 200f) t.n = 0; // respawned or teleported
+                if (t.n == MaxPoints) { Array.Copy(t.p, 1, t.p, 0, MaxPoints - 1); Array.Copy(t.t, 1, t.t, 0, MaxPoints - 1); t.n--; }
+                t.p[t.n] = new Vector3(p.x, sea + 0.3f, p.z);
+                t.t[t.n] = now;
+                t.n++;
+                t.seen = now;
+            }
+            drop.Clear();
+            foreach (var kv in trails) if (now - kv.Value.seen > SkyRules.WakeLife) drop.Add(kv.Key);
+            foreach (var mc in drop) trails.Remove(mc);
+        }
+
+        private bool BuildWakes(float night)
+        {
+            v.Clear(); c.Clear(); tri.Clear();
+            float now = Time.time;
+            foreach (var t in trails.Values)
+            {
+                for (int i = 0; i < t.n; i++)
+                {
+                    float age = now - t.t[i];
+                    float b = SkyRules.Wake(age, night) * 0.5f;
+                    Vector3 fwd = i + 1 < t.n ? t.p[i + 1] - t.p[i] : (i > 0 ? t.p[i] - t.p[i - 1] : Vector3.forward);
+                    fwd.y = 0f;
+                    Vector3 side = Vector3.Cross(Vector3.up, fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward) * (5f + age * 1.6f);
+                    int bi = v.Count;
+                    v.Add(t.p[i] - side); v.Add(t.p[i]); v.Add(t.p[i] + side);
+                    Color glow = new Color(0.15f * b, 0.75f * b, 1f * b, 1f);
+                    c.Add(Color.clear); c.Add(glow); c.Add(Color.clear);
+                    if (i > 0)
+                    {
+                        int a = bi - 3;
+                        tri.Add(a); tri.Add(a + 1); tri.Add(bi); tri.Add(bi); tri.Add(a + 1); tri.Add(bi + 1);
+                        tri.Add(a + 1); tri.Add(a + 2); tri.Add(bi + 1); tri.Add(bi + 1); tri.Add(a + 2); tri.Add(bi + 2);
+                    }
+                }
+            }
+            if (tri.Count == 0) return false;
+            wakes.Clear();
+            wakes.SetVertices(v);
+            wakes.SetColors(c);
+            wakes.SetTriangles(tri, 0);
+            wakes.RecalculateBounds();
+            return true;
+        }
+
+        // ---- meshes ----
+
+        // Unit disc in XY: soft halo, the disc with darker edge, then a few grey seas.
+        private static Mesh BuildMoon()
+        {
+            var vs = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
+            Ring(vs, cs, ts, Vector2.zero, 1f, 4f, new Color(0.75f, 0.8f, 0.9f, 0.18f), new Color(0.75f, 0.8f, 0.9f, 0f), 48);
+            Disc(vs, cs, ts, Vector2.zero, 1f, new Color(0.97f, 0.96f, 0.92f, 1f), new Color(0.8f, 0.79f, 0.76f, 1f), 48);
+            Color sea = new Color(0.62f, 0.62f, 0.62f, 0.55f), seaEdge = new Color(0.62f, 0.62f, 0.62f, 0f);
+            Disc(vs, cs, ts, new Vector2(-0.25f, 0.3f), 0.32f, sea, seaEdge, 20);
+            Disc(vs, cs, ts, new Vector2(0.2f, 0.35f), 0.22f, sea, seaEdge, 20);
+            Disc(vs, cs, ts, new Vector2(0.05f, -0.05f), 0.25f, sea, seaEdge, 20);
+            Disc(vs, cs, ts, new Vector2(-0.45f, -0.15f), 0.2f, sea, seaEdge, 20);
+            Disc(vs, cs, ts, new Vector2(0.15f, -0.55f), 0.12f, sea * 0.9f, seaEdge, 16);
+            return Make("Fercho Moon", vs, cs, ts);
+        }
+
+        // Ring of directions 40-42.5 degrees around +Z, violet inside, red outside; colours pre-multiplied for additive.
+        private static Mesh BuildRainbow()
+        {
+            var vs = new List<Vector3>(); var cs = new List<Color>(); var ts = new List<int>();
+            Color[] band = {
+                new Color(0f, 0f, 0f), new Color(0.35f, 0f, 0.55f), new Color(0.1f, 0.2f, 1f), new Color(0f, 0.85f, 0.25f),
+                new Color(1f, 0.95f, 0f), new Color(1f, 0.5f, 0f), new Color(0.95f, 0.05f, 0.05f), new Color(0f, 0f, 0f) };
+            const int seg = 128;
+            for (int j = 0; j < band.Length; j++)
+            {
+                float th = Mathf.Lerp(39.8f, 42.6f, j / (float)(band.Length - 1)) * Mathf.Deg2Rad;
+                for (int i = 0; i <= seg; i++)
+                {
+                    float ph = i * Mathf.PI * 2f / seg;
+                    vs.Add(new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Sin(th) * Mathf.Sin(ph), Mathf.Cos(th)));
+                    cs.Add(band[j]);
+                    if (j > 0 && i > 0)
+                    {
+                        int a = (j - 1) * (seg + 1) + i, b = j * (seg + 1) + i;
+                        ts.Add(a - 1); ts.Add(a); ts.Add(b - 1); ts.Add(b - 1); ts.Add(a); ts.Add(b);
+                    }
+                }
+            }
+            return Make("Fercho Rainbow", vs, cs, ts);
+        }
+
+        private static void Disc(List<Vector3> vs, List<Color> cs, List<int> ts, Vector2 o, float r, Color centre, Color edge, int seg)
+        {
+            int c0 = vs.Count;
+            vs.Add(new Vector3(o.x, o.y, 0f)); cs.Add(centre);
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                vs.Add(new Vector3(o.x + Mathf.Cos(a) * r, o.y + Mathf.Sin(a) * r, 0f)); cs.Add(edge);
+                if (i > 0) { ts.Add(c0); ts.Add(c0 + i); ts.Add(c0 + i + 1); }
+            }
+        }
+
+        private static void Ring(List<Vector3> vs, List<Color> cs, List<int> ts, Vector2 o, float r0, float r1, Color inner, Color outer, int seg)
+        {
+            int b = vs.Count;
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                vs.Add((Vector3)o + d * r0); cs.Add(inner);
+                vs.Add((Vector3)o + d * r1); cs.Add(outer);
+                if (i > 0) { int k = b + i * 2; ts.Add(k - 2); ts.Add(k - 1); ts.Add(k); ts.Add(k); ts.Add(k - 1); ts.Add(k + 1); }
+            }
+        }
+
+        private static Mesh Make(string name, List<Vector3> vs, List<Color> cs, List<int> ts)
+        {
+            var m = new Mesh { name = name };
+            m.SetVertices(vs); m.SetColors(cs); m.SetTriangles(ts, 0);
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f); // never culled
+            return m;
+        }
+
+        // ---- housekeeping ----
+
+        private void Detach()
+        {
+            if (cam == null) return;
+            cam.RemoveCommandBuffer(CameraEvent.AfterSkybox, skyCmd);
+            cam.RemoveCommandBuffer(CameraEvent.BeforeImageEffects, seaCmd);
+        }
+
+        private void Fail(Exception ex)
+        {
+            if (errors++ < 3) AdvLogger.LogError("TTH FERCHO FX - SKY: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
+        }
+
+        private void OnDestroy()
+        {
+            Camera.onPreCull -= Draw;
+            Detach();
+        }
+    }
+}

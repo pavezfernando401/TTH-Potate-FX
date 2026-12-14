@@ -1,0 +1,9 @@
+{
+  "Authors": "Fernando Pavez",
+  "Version": "00000000-0000-0000-0000-000000000000",
+  "ComponentId": {
+    "Guid": "a4017c6a-e81d-484a-96f4-ea43fea54d52",
+    "Name": "TTH Fercho FX"
+  },
+  "Description": "An add-on for To the Horizon: thunder with delay, sonic booms and weather ambience sounds, a kill cam, a moon, rainbows and glowing night wakes, plus a GPU hang guard."
+}
