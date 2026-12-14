@@ -22,6 +22,7 @@ namespace TTHFerchoFX
             public float WindVolume = 1f;
             public float RainVolume = 1f;
             public float SurfVolume = 1f;
+            public float EngineRange = 2000f;
 
             public bool KillCamOn = true;
             public float KillCamSeconds = 4f;
@@ -56,6 +57,7 @@ namespace TTHFerchoFX
             Slider(sounds, "Sonic boom", 0f, 2f, 0.05f, 1f, c => c.D.BoomVolume, (c, f) => c.D.BoomVolume = f, "1 = normal, 2 = double.");
             Slider(sounds, "Wind", 0f, 2f, 0.05f, 1f, c => c.D.WindVolume, (c, f) => c.D.WindVolume = f, "1 = normal, 2 = double.");
             Slider(sounds, "Rain", 0f, 2f, 0.05f, 1f, c => c.D.RainVolume, (c, f) => c.D.RainVolume = f, "1 = normal, 2 = double.");
+            Slider(sounds, "Engine sound range (m)", 300f, 4000f, 100f, 2000f, c => c.D.EngineRange, (c, f) => c.D.EngineRange = Mathf.Round(f), "How far engines can be heard. The game's own is 300 m.");
             Slider(sounds, "Surf", 0f, 2f, 0.05f, 1f, c => c.D.SurfVolume, (c, f) => c.D.SurfVolume = f, "1 = normal, 2 = double.");
 
             var kill = Table("Kill cam");

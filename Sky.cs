@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BrilliantSkies.Core.Logger;
+using BrilliantSkies.Ftd.Cameras;
 using ToTheHorizon;
 using ToTheHorizon.Clouds;
 using UnityEngine;
@@ -13,9 +14,16 @@ namespace TTHFerchoFX
     // wakes before the image effects so they bloom.
     public class Sky : MonoBehaviour
     {
+        // The game's real sun (BrilliantSkies DirectionalSun), caught by a Harmony postfix; RenderSettings.sun is not it.
+        public static Transform Sun;
+
         private const float MoonRadiusDeg = 1.1f;
         private const int MaxPoints = 70;      // per wake, one every 0.2 s = 14 s
         private const float SampleEvery = 0.2f;
+        // Moon and rainbow just before To the Horizon's clouds (AfterImageEffectsOpaque) so clouds cover them;
+        // wakes after the transparent sea.
+        private const CameraEvent SkyEvent = CameraEvent.BeforeImageEffectsOpaque;
+        private const CameraEvent SeaEvent = CameraEvent.BeforeImageEffects;
 
         private sealed class Trail { public Vector3[] p = new Vector3[MaxPoints]; public float[] t = new float[MaxPoints]; public int n; public float seen; }
 
@@ -62,8 +70,10 @@ namespace TTHFerchoFX
         {
             try
             {
-                Camera main = Camera.main;
-                if (main != cam) { Detach(); cam = main; if (cam != null) { cam.AddCommandBuffer(CameraEvent.AfterSkybox, skyCmd); cam.AddCommandBuffer(CameraEvent.BeforeImageEffects, seaCmd); } }
+                // Same camera To the Horizon draws its clouds on.
+                var cm = CameraManager.GetSingleton();
+                Camera main = cm != null && cm.foregroundCamera != null ? cm.foregroundCamera : Camera.main;
+                if (main != cam) { Detach(); cam = main; if (cam != null) { cam.AddCommandBuffer(SkyEvent, skyCmd); cam.AddCommandBuffer(SeaEvent, seaCmd); } }
                 if (Time.time >= nextSample) { nextSample = Time.time + SampleEvery; SampleWakes(); }
             }
             catch (Exception ex) { Fail(ex); }
@@ -77,12 +87,11 @@ namespace TTHFerchoFX
                 skyCmd.Clear();
                 seaCmd.Clear();
                 var cfg = FerchoConfig.Get().D;
-                Light sun = RenderSettings.sun;
-                if (sun == null) return;
-                Vector3 toSun = -sun.transform.forward;
+                if (Sun == null) return;
+                Vector3 toSun = -Sun.forward;
                 float sunY = toSun.y;
                 Vector3 camPos = cam.transform.position;
-                float d = cam.farClipPlane * 0.9f;
+                float d = cam.farClipPlane * 0.97f;
                 bool underwater = camPos.y < TTH_Main.Origin.y;
 
                 if (cfg.MoonOn && !underwater)
@@ -265,8 +274,8 @@ namespace TTHFerchoFX
         private void Detach()
         {
             if (cam == null) return;
-            cam.RemoveCommandBuffer(CameraEvent.AfterSkybox, skyCmd);
-            cam.RemoveCommandBuffer(CameraEvent.BeforeImageEffects, seaCmd);
+            cam.RemoveCommandBuffer(SkyEvent, skyCmd);
+            cam.RemoveCommandBuffer(SeaEvent, seaCmd);
         }
 
         private void Fail(Exception ex)

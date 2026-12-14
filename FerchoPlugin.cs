@@ -1,6 +1,7 @@
 using System;
 using BrilliantSkies.Core.Logger;
 using BrilliantSkies.Core.Timing;
+using BrilliantSkies.Environments.Skies.Sun;
 using BrilliantSkies.Modding;
 using BrilliantSkies.Ui.Consoles;
 using BrilliantSkies.Ui.Consoles.Examples;
@@ -23,10 +24,12 @@ namespace TTHFerchoFX
                 harmony.Patch(AccessTools.Method(typeof(OptionsMenuUi), "BuildInterface"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(AddMenu))));
                 Guard.Install(harmony);
+                harmony.Patch(AccessTools.Method(typeof(DirectionalSun), "Update"),
+                    postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(CatchSun))));
             }
             catch (Exception ex)
             {
-                AdvLogger.LogError("TTH FERCHO FX - menu not added: " + ex.Message, (LogOptions)0);
+                AdvLogger.LogError("TTH FERCHO FX - a patch failed (menu or sun): " + ex.Message, (LogOptions)0);
             }
             GameEvents.StartEvent.RegWithEvent((Action)OnStart, false);
         }
@@ -35,6 +38,8 @@ namespace TTHFerchoFX
         {
             __result?.AllScreens.Add(new FerchoScreen(__result, FerchoConfig.Get()));
         }
+
+        private static void CatchSun(DirectionalSun __instance) => Sky.Sun = __instance?.Transform;
 
         private void OnStart()
         {
@@ -46,7 +51,8 @@ namespace TTHFerchoFX
                 go.AddComponent<SoundsRunner>();
                 go.AddComponent<KillCam>();
                 go.AddComponent<Sky>();
-                AdvLogger.LogInfo("TTH FERCHO FX - on: sounds, kill cam, sky, GPU guard, options menu", (LogOptions)0);
+                go.AddComponent<EngineRange>();
+                AdvLogger.LogInfo("TTH FERCHO FX - on: sounds, engine range, kill cam, sky, GPU guard, options menu", (LogOptions)0);
             }
             catch (Exception ex)
             {

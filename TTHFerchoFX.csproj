@@ -19,12 +19,14 @@
     <Compile Include="GuardRules.cs" />
     <Compile Include="Sky.cs" />
     <Compile Include="SkyRules.cs" />
+    <Compile Include="EngineRange.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Core"><HintPath>$(GameManaged)\Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Common"><HintPath>$(GameManaged)\Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Ftd"><HintPath>$(GameManaged)\Ftd.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="CamControl"><HintPath>$(GameManaged)\CamControl.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Environments"><HintPath>$(GameManaged)\Environments.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Modding"><HintPath>$(GameManaged)\Modding.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="PlayerProfiles"><HintPath>$(GameManaged)\PlayerProfiles.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Ui"><HintPath>$(GameManaged)\Ui.dll</HintPath><Private>false</Private></Reference>
