@@ -22,6 +22,7 @@
     <Compile Include="EngineRange.cs" />
     <Compile Include="Dev.cs" />
     <Compile Include="Shake.cs" />
+    <Compile Include="GunSounds.cs" />
     <Compile Include="ShakeRules.cs" />
   </ItemGroup>
   <ItemGroup>

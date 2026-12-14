@@ -170,6 +170,37 @@ namespace TTHFerchoFX
             return s;
         }
 
+        // A cannon heard from far away: the crack is gone, only a low thump and the rolling echo remain.
+        public static float[] DistantGun(int seed, float size)
+        {
+            var rnd = new Random(seed);
+            size = Clamp01(size);
+            var s = new float[(int)((1.4f + 1.4f * size) * Rate)];
+            float f = Lerp(95f, 42f, size), brown = 0f;
+            double ph = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float atk = Math.Min(1f, t / 0.012f);
+                float body = atk * (float)Math.Exp(-t * Lerp(9f, 4f, size));
+                float tail = atk * (float)Math.Exp(-t * Lerp(3.2f, 1.6f, size));
+                ph += 2 * Math.PI * f * (1f - 0.3f * Math.Min(1f, t * 2f)) / Rate;
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                brown = brown * 0.995f + w * 0.05f;
+                s[i] = (float)Math.Sin(ph) * body + brown * 3f * (0.6f * body + 0.5f * tail);
+            }
+            foreach (var (at, gain) in new[] { (0.45f, 0.3f), (1.0f, 0.18f) }) // rolling echo off the sea and hills
+            {
+                int o = (int)(at * Rate);
+                for (int i = s.Length - 1; i >= o; i--) s[i] += gain * s[i - o];
+            }
+            LowPass(s, Lerp(700f, 380f, size));
+            Normalize(s, 1f);
+            SoftClip(s, 1.8f);
+            Normalize(s, 0.95f);
+            return s;
+        }
+
         // A short burst of rising bubbles.
         public static float[] Bubbles(int seed)
         {

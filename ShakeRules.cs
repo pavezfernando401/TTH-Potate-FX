@@ -11,6 +11,6 @@ namespace TTHFerchoFX
             return System.Math.Min(1f, 0.15f + size / 10f) * k * k;
         }
         public const float Decay = 1.4f;   // trauma lost per second
-        public const float MaxDegrees = 2.5f;
+        public const float MaxDegrees = 1.875f; // 25 % softer than the first version, by request
     }
 }

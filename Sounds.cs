@@ -24,6 +24,9 @@ namespace TTHFerchoFX
         private AudioClip[] boom;
         private AudioClip[] whistle; // one per calibre step
         private AudioClip cram, creak, bubbles, ping;
+        private AudioClip[] farGun;
+        private readonly List<GunSounds.Shot> fired = new List<GunSounds.Shot>();
+        private float lastFarGun;
         private readonly Dictionary<Projectile, float> whistled = new Dictionary<Projectile, float>();
         private float nextShellScan, nextCreak, nextBubbles, nextPing;
         private AudioSource[] shots;
@@ -42,6 +45,7 @@ namespace TTHFerchoFX
         private static float Master() => 1f;
         public void TestWhistle(int bucket) => Queue(0f, bucket < 0 ? cram : whistle[bucket],
             FerchoConfig.Get().D.WhistleVolume * (bucket < 0 ? 0.8f : SoundRules.WhistleVolume(bucket, 0f)), 0f, 1f);
+        public void TestFarGun(int size) => Queue(0f, farGun[size], FerchoConfig.Get().D.FarGunVolume * (0.35f + 0.1f * size), 0.3f, 1f);
         public void TestUnderwater()
         {
             Queue(0f, creak, 0.7f, -0.4f, 1f);
@@ -62,11 +66,14 @@ namespace TTHFerchoFX
             for (int i = 0; i < whistle.Length; i++)
                 whistle[i] = Clip("tth_whistle" + i, SoundSynth.Whistle(200 + i, i / (float)(whistle.Length - 1)));
             cram = Clip("tth_cram", SoundSynth.CramRush(300));
+            farGun = new AudioClip[SoundRules.FarGunSizes];
+            for (int i = 0; i < farGun.Length; i++)
+                farGun[i] = Clip("tth_fargun" + i, SoundSynth.DistantGun(600 + i, i / (float)(farGun.Length - 1)));
             creak = Clip("tth_creak", SoundSynth.Creak(400));
             bubbles = Clip("tth_bubbles", SoundSynth.Bubbles(500));
             ping = Clip("tth_ping", SoundSynth.Ping());
 
-            shots = new AudioSource[8];
+            shots = new AudioSource[12];
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(null, false);
             wind = Source(Clip("tth_wind", SoundSynth.Loop(SoundSynth.Bed.Wind, 1, 14f)), true);
             rain = Source(Clip("tth_rain", SoundSynth.Loop(SoundSynth.Bed.Rain, 2, 10f)), true);
@@ -137,6 +144,7 @@ namespace TTHFerchoFX
                     ListenForShells(camPos, cam.transform.right, master * cfg.WhistleVolume);
                 }
                 if (cfg.UnderwaterOn && altitude < -2f) Underwater();
+                ListenForGuns(camPos, cam.transform.right, master * cfg.FarGunVolume);
                 PlayDue();
             }
             catch (Exception ex)
@@ -258,6 +266,26 @@ namespace TTHFerchoFX
             Queue(Mathf.Max(0f, tca - peak), clip, master * vol, Vector3.Dot(pass.normalized, right), 0.93f + 0.14f * (float)rnd.NextDouble());
         }
 
+        // Far cannons: one thump per salvo is enough (barrels of one turret fire together).
+        private void ListenForGuns(Vector3 camPos, Vector3 right, float master)
+        {
+            fired.Clear();
+            GunSounds.Take(fired);
+            if (master <= 0f) return;
+            bool delays = ProfileManager.Instance.GetModule<MAudio>().EnableSpeedOfSoundDelays;
+            float now = Time.time;
+            foreach (var s in fired)
+            {
+                if (now - lastFarGun < 0.06f || pending.Count >= 30) return;
+                Vector3 to = s.pos - camPos;
+                float d = to.magnitude, vol = SoundRules.FarGunVolume(s.mm, d);
+                if (vol <= 0.02f) continue;
+                lastFarGun = now;
+                Queue(delays ? SoundRules.Delay(d) : 0f, farGun[SoundRules.FarGunSize(s.mm)], master * vol,
+                    Vector3.Dot(to.normalized, right), 0.92f + 0.16f * (float)rnd.NextDouble());
+            }
+        }
+
         // With the camera under the sea: a creak, bubbles and a far sonar ping now and then.
         private void Underwater()
         {
@@ -271,7 +299,7 @@ namespace TTHFerchoFX
 
         private void Queue(float delay, AudioClip clip, float volume, float pan, float pitch)
         {
-            if (pending.Count >= 16) return;
+            if (pending.Count >= 40) return;
             pending.Add(new Pending { at = Time.time + delay, clip = clip, volume = volume, pan = Mathf.Clamp(pan, -1f, 1f) * 0.8f, pitch = pitch });
         }
 

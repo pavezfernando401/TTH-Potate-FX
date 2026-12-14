@@ -10,6 +10,8 @@ An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Need
 | Sonic boom | A double boom when an aircraft passes within 3 km faster than 125 m/s (game feel, not real physics). |
 | Long-range engines | Engines can be heard up to a set range (default 2.5 km) instead of the game's 300 m. |
 | Shell whistle | Shells passing close to the camera whistle, timed so the loudest point is the moment they pass. Ten sizes in 50 mm steps up to 500 mm; CRAM shells rush like a train. |
+| Distant gunfire | Cannons and CRAMs far away, where the game plays nothing: a low thump with a rolling echo, heard to 1.5 km (small guns) .. 6 km (500 mm). Follows the game's speed-of-sound option. |
+| Deeper big guns | The game's own cannon sound gets deeper with the calibre (500 mm about a fifth lower). |
 | Underwater ambience | With the camera under the sea: hull creaks, bubbles and a far sonar ping now and then. |
 | Camera shake | Explosions close to the camera shake it; bigger and closer shake more. |
 | Weather ambience | Wind, rain and surf loops that follow To the Horizon's weather; muffled underwater. |

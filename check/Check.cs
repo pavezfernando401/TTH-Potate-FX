@@ -70,6 +70,16 @@ A(ShakeRules.Kick(5f, 10f) > ShakeRules.Kick(5f, 100f) && ShakeRules.Kick(5f, 10
 A(ShakeRules.Kick(10f, 50f) > ShakeRules.Kick(2f, 50f), "bigger explosion shakes more");
 A(ShakeRules.Kick(30f, 0f) <= 1f, "shake kick is capped");
 
+// Gunfire
+A(SoundRules.GunPitch(30f) == 1f && SoundRules.GunPitch(500f) < 0.8f && SoundRules.GunPitch(250f) < SoundRules.GunPitch(100f), "bigger guns deeper");
+A(Math.Abs(SoundRules.GameGunReach(500f) - 1500f) < 1f && Math.Abs(SoundRules.GameGunReach(30f) - 166.7f) < 1f, "matches the game's gun volume check");
+A(SoundRules.FarGunVolume(400f, 50f) < 0.05f, "distant layer silent up close (the game's sound plays)");
+A(SoundRules.FarGunVolume(400f, 2000f) > 0.1f && SoundRules.FarGunVolume(400f, 6000f) == 0f, "distant layer heard km away, not forever");
+A(SoundRules.FarGunVolume(500f, 3000f) > SoundRules.FarGunVolume(100f, 3000f), "big guns carry further");
+A(SoundRules.FarGunSize(20f) == 0 && SoundRules.FarGunSize(500f) == SoundRules.FarGunSizes - 1, "far gun sizes");
+var fgS = SoundSynth.DistantGun(600, 0f); var fgB = SoundSynth.DistantGun(604, 1f); Ok(fgS, "far gun small"); Ok(fgB, "far gun big");
+A(fgB.Length > fgS.Length, "big far gun rolls longer");
+
 var dir = Path.Combine("..", "preview"); Directory.CreateDirectory(dir);
 Wav(Path.Combine(dir, "thunder_near.wav"), near); Wav(Path.Combine(dir, "thunder_far.wav"), far);
 Wav(Path.Combine(dir, "sonic_boom.wav"), boom);
@@ -79,4 +89,5 @@ Wav(Path.Combine(dir, "surf.wav"), SoundSynth.Loop(SoundSynth.Bed.Surf, 3, 13f))
 Wav(Path.Combine(dir, "whistle_small.wav"), wSmall); Wav(Path.Combine(dir, "whistle_250mm.wav"), SoundSynth.Whistle(205, 5 / 9f));
 Wav(Path.Combine(dir, "whistle_500mm.wav"), wBig); Wav(Path.Combine(dir, "cram_rush.wav"), cramS);
 Wav(Path.Combine(dir, "underwater_creak.wav"), creakS); Wav(Path.Combine(dir, "underwater_bubbles.wav"), bub); Wav(Path.Combine(dir, "sonar_ping.wav"), pingS);
+Wav(Path.Combine(dir, "distant_cannon_small.wav"), fgS); Wav(Path.Combine(dir, "distant_cannon_500mm.wav"), fgB);
 Console.WriteLine("all checks passed, previews written");

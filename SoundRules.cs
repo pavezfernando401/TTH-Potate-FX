@@ -42,6 +42,25 @@ namespace TTHFerchoFX
             return k <= 0f ? 0f : (0.22f + 0.055f * bucket) * (float)System.Math.Pow(k, 1.3);
         }
         public const float CramRange = 120f;
+
+        // Gunfire. The game picks a clip per calibre but plays them at about the same pitch; we lower it
+        // with the calibre: 50 mm and under unchanged, 500 mm about a fifth deeper.
+        public static float GunPitch(float mm) => 1f - 0.22f * Clamp01f((mm - 50f) / 450f);
+        // Where the game stops playing a gun (its volume check: MinDistance / d < 0.03).
+        public static float GameGunReach(float mm) => (5f + 2f * GameGunStep(mm)) / 0.03f;
+        private static int GameGunStep(float mm) => mm < 40f ? 0 : Clamp((int)((mm - 40f) / 23f) + 1, 1, 20);
+        // Our distant layer: rises as the game's sound fades out, heard to 1.5 km (small) .. 6 km (500 mm).
+        public static float FarGunRange(float mm) => 1500f + 9f * System.Math.Min(mm, 500f);
+        public static float FarGunVolume(float mm, float metres)
+        {
+            float k = 1f - metres / FarGunRange(mm);
+            if (k <= 0f) return 0f;
+            float fadeIn = Clamp01f(metres / GameGunReach(mm));
+            return (0.3f + 0.5f * Clamp01f(mm / 500f)) * fadeIn * k * k;
+        }
+        public const int FarGunSizes = 5;
+        public static int FarGunSize(float mm) => Clamp((int)(Clamp01f(mm / 500f) * (FarGunSizes - 1) + 0.5f), 0, FarGunSizes - 1);
+        private static float Clamp01f(float v) => v < 0f ? 0f : (v > 1f ? 1f : v);
         private static int Clamp(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v);
 
         // Ambience targets, 0..1. altitude = camera height over the sea in metres.

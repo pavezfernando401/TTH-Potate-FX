@@ -25,6 +25,8 @@ namespace TTHFerchoFX
             public float SurfVolume = 1f;
             public float EngineRange = 2500f;
             public float WhistleVolume = 1f;
+            public float FarGunVolume = 1f;
+            public bool DeeperGuns = true;
             public bool UnderwaterOn = true;
             public bool ShakeOn = true;
             public float ShakeStrength = 1f;
@@ -64,6 +66,8 @@ namespace TTHFerchoFX
             Slider(sounds, "Rain", 0f, 2f, 0.05f, 1f, c => c.D.RainVolume, (c, f) => c.D.RainVolume = f, "1 = normal, 2 = double.");
             Slider(sounds, "Engine sound range (m)", 300f, 6000f, 100f, 2500f, c => c.D.EngineRange, (c, f) => c.D.EngineRange = Mathf.Round(f), "Engines start to be heard at this distance and get louder as they come closer. The game's own is 300 m.");
             Slider(sounds, "Shell whistle", 0f, 2f, 0.05f, 1f, c => c.D.WhistleVolume, (c, f) => c.D.WhistleVolume = f, "Shells passing close to the camera whistle; the sound grows with the calibre in 50 mm steps up to 500 mm. CRAM shells rush like a train. 0 = off.");
+            Slider(sounds, "Distant gunfire", 0f, 2f, 0.05f, 1f, c => c.D.FarGunVolume, (c, f) => c.D.FarGunVolume = f, "Cannons and CRAMs far away, where the game plays nothing: a low thump and echo, heard to 1.5 km (small guns) .. 6 km (500 mm). 0 = off.");
+            Toggle(sounds, "Deeper big guns", "The game's own cannon sound gets deeper as the calibre grows (500 mm about a fifth lower).", (c, b) => c.D.DeeperGuns = b, c => c.D.DeeperGuns);
             Toggle(sounds, "Underwater ambience", "With the camera under the sea: hull creaks, bubbles and a far sonar ping now and then.", (c, b) => c.D.UnderwaterOn = b, c => c.D.UnderwaterOn);
             Slider(sounds, "Surf", 0f, 2f, 0.05f, 1f, c => c.D.SurfVolume, (c, f) => c.D.SurfVolume = f, "1 = normal, 2 = double.");
 
@@ -91,6 +95,8 @@ namespace TTHFerchoFX
             Button(dev, "Play shell whistle (250 mm)", "A 250-300 mm shell passing.", c => SoundsRunner.Instance?.TestWhistle(5));
             Button(dev, "Play shell whistle (500 mm)", "A 500 mm shell passing.", c => SoundsRunner.Instance?.TestWhistle(SoundRules.WhistleSizes - 1));
             Button(dev, "Play CRAM rush", "A CRAM shell passing.", c => SoundsRunner.Instance?.TestWhistle(-1));
+            Button(dev, "Play distant cannon (small)", "A small cannon about 1 km away.", c => SoundsRunner.Instance?.TestFarGun(0));
+            Button(dev, "Play distant cannon (500 mm)", "A 500 mm gun a few km away.", c => SoundsRunner.Instance?.TestFarGun(SoundRules.FarGunSizes - 1));
             Button(dev, "Play underwater sounds", "A creak, bubbles and a sonar ping (muffled, as under water).", c => SoundsRunner.Instance?.TestUnderwater());
             Button(dev, "Shake camera", "A big explosion's shake, 2 seconds after you press it so you can close the menu.", c => Shake.Test());
             Button(dev, "Kill cam on nearest vehicle", "Runs the kill cam shot on the vehicle nearest the camera, any team. Close the menu first to watch it.", c => KillCam.Instance?.TestShot());
