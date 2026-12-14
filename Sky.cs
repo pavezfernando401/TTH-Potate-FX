@@ -93,8 +93,10 @@ namespace TTHFerchoFX
                 seaCmd.Clear();
                 var cfg = FerchoConfig.Get().D;
                 // The game's real sun, the same one To the Horizon reads; RenderSettings.sun is not it.
-                Transform sunT = FtdEnvironmentManager.Instance?.Sky?.Sun?.Transform;
-                if (!logged)
+                // Never touch Instance before the game has made it: the getter creates it, too early, and the game then
+                // throws in FtdEnvironmentManager.GatherDataAndUpdateUs every frame (big FPS loss).
+                Transform sunT = FtdEnvironmentManager.Exists ? FtdEnvironmentManager.Instance.Sky?.Sun?.Transform : null;
+                if (!logged && sunT != null)
                 {
                     logged = true;
                     AdvLogger.LogInfo("TTH FERCHO FX - SKY: drawing on " + cam.name + " (far " + cam.farClipPlane.ToString("0") + " m), sun "
