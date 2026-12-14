@@ -55,9 +55,9 @@ foreach (SoundSynth.Bed k in Enum.GetValues(typeof(SoundSynth.Bed))) {
   A(Math.Abs(l[^1] - l[0]) < 0.2f, k + " loop is seamless"); }
 
 var dir = Path.Combine("..", "preview"); Directory.CreateDirectory(dir);
-Wav(Path.Combine(dir, "trueno_cerca.wav"), near); Wav(Path.Combine(dir, "trueno_lejos.wav"), far);
-Wav(Path.Combine(dir, "estampido_sonico.wav"), boom);
-Wav(Path.Combine(dir, "viento.wav"), SoundSynth.Loop(SoundSynth.Bed.Wind, 1, 14f));
-Wav(Path.Combine(dir, "lluvia.wav"), SoundSynth.Loop(SoundSynth.Bed.Rain, 2, 10f));
-Wav(Path.Combine(dir, "oleaje.wav"), SoundSynth.Loop(SoundSynth.Bed.Surf, 3, 13f));
+Wav(Path.Combine(dir, "thunder_near.wav"), near); Wav(Path.Combine(dir, "thunder_far.wav"), far);
+Wav(Path.Combine(dir, "sonic_boom.wav"), boom);
+Wav(Path.Combine(dir, "wind.wav"), SoundSynth.Loop(SoundSynth.Bed.Wind, 1, 14f));
+Wav(Path.Combine(dir, "rain.wav"), SoundSynth.Loop(SoundSynth.Bed.Rain, 2, 10f));
+Wav(Path.Combine(dir, "surf.wav"), SoundSynth.Loop(SoundSynth.Bed.Surf, 3, 13f));
 Console.WriteLine("all checks passed, previews written");
