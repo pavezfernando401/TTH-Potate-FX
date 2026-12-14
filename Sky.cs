@@ -17,7 +17,7 @@ namespace TTHFerchoFX
     {
         private bool logged;
 
-        private const float MoonRadiusDeg = 2.1f; // bigger than the real 0.26 degrees, reads well on screen
+        private const float MoonRadiusDeg = 1.6f; // bigger than the real 0.26 degrees, reads well on screen
         private const int MaxPoints = 70;      // per wake, one every 0.2 s = 14 s
         private const float SampleEvery = 0.2f;
         // To the Horizon's cloud pass (AfterImageEffectsOpaque) repaints the whole sky, so anything drawn before it is lost.
