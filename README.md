@@ -8,7 +8,10 @@ An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Need
 |---|---|
 | Thunder with delay | Lightning flashes first, thunder arrives later by distance (about 3 s per km); far thunder is deeper and duller. |
 | Sonic boom | A double boom when an aircraft passes within 3 km faster than 125 m/s (game feel, not real physics). |
-| Long-range engines | Engines can be heard up to a set range (default 2 km) instead of the game's 300 m. |
+| Long-range engines | Engines can be heard up to a set range (default 2.5 km) instead of the game's 300 m. |
+| Shell whistle | Shells passing close to the camera whistle, timed so the loudest point is the moment they pass. Ten sizes in 50 mm steps up to 500 mm; CRAM shells rush like a train. |
+| Underwater ambience | With the camera under the sea: hull creaks, bubbles and a far sonar ping now and then. |
+| Camera shake | Explosions close to the camera shake it; bigger and closer shake more. |
 | Weather ambience | Wind, rain and surf loops that follow To the Horizon's weather; muffled underwater. |
 | Kill cam | When an enemy dies within range and on screen: a slow orbit shot with the game's own slow motion, then your camera returns. Any key cancels. At most once every 20 s (configurable). |
 | Moon | Opposite the sun, bright at night, pale by day, behind the clouds. |

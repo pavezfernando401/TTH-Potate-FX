@@ -54,10 +54,29 @@ foreach (SoundSynth.Bed k in Enum.GetValues(typeof(SoundSynth.Bed))) {
   var l = SoundSynth.Loop(k, 1, 10f); Ok(l, k + " loop");
   A(Math.Abs(l[^1] - l[0]) < 0.2f, k + " loop is seamless"); }
 
+// Shell whistles and shake
+A(SoundRules.WhistleBucket(0.03f) == 0 && SoundRules.WhistleBucket(0.06f) == 1 && SoundRules.WhistleBucket(0.25f) == 5, "calibre steps of 50 mm");
+A(SoundRules.WhistleBucket(0.5f) == 9 && SoundRules.WhistleBucket(2f) == 9, "500 mm and up share the biggest whistle");
+A(SoundRules.WhistleVolume(9, 0f) > SoundRules.WhistleVolume(0, 0f), "bigger calibre is louder");
+A(SoundRules.WhistleVolume(9, 0f) <= 0.8f, "whistle is never overpowering");
+A(SoundRules.WhistleVolume(0, 10f) < SoundRules.WhistleVolume(0, 0f) && SoundRules.WhistleVolume(0, 30f) == 0f, "whistle fades with the miss distance");
+A(SoundRules.WhistleRange(9) > SoundRules.WhistleRange(0), "big shells heard from further");
+var wSmall = SoundSynth.Whistle(200, 0f); var wBig = SoundSynth.Whistle(209, 1f); Ok(wSmall, "small whistle"); Ok(wBig, "big whistle");
+A(wBig.Length > wSmall.Length, "big shells whistle longer");
+A(Crossings(wBig) / (float)wBig.Length < Crossings(wSmall) / (float)wSmall.Length, "big shells whistle deeper");
+var cramS = SoundSynth.CramRush(300); Ok(cramS, "cram");
+var creakS = SoundSynth.Creak(400); Ok(creakS, "creak"); var bub = SoundSynth.Bubbles(500); Ok(bub, "bubbles"); var pingS = SoundSynth.Ping(); Ok(pingS, "ping");
+A(ShakeRules.Kick(5f, 10f) > ShakeRules.Kick(5f, 100f) && ShakeRules.Kick(5f, 1000f) == 0f, "shake fades with distance");
+A(ShakeRules.Kick(10f, 50f) > ShakeRules.Kick(2f, 50f), "bigger explosion shakes more");
+A(ShakeRules.Kick(30f, 0f) <= 1f, "shake kick is capped");
+
 var dir = Path.Combine("..", "preview"); Directory.CreateDirectory(dir);
 Wav(Path.Combine(dir, "thunder_near.wav"), near); Wav(Path.Combine(dir, "thunder_far.wav"), far);
 Wav(Path.Combine(dir, "sonic_boom.wav"), boom);
 Wav(Path.Combine(dir, "wind.wav"), SoundSynth.Loop(SoundSynth.Bed.Wind, 1, 14f));
 Wav(Path.Combine(dir, "rain.wav"), SoundSynth.Loop(SoundSynth.Bed.Rain, 2, 10f));
 Wav(Path.Combine(dir, "surf.wav"), SoundSynth.Loop(SoundSynth.Bed.Surf, 3, 13f));
+Wav(Path.Combine(dir, "whistle_small.wav"), wSmall); Wav(Path.Combine(dir, "whistle_250mm.wav"), SoundSynth.Whistle(205, 5 / 9f));
+Wav(Path.Combine(dir, "whistle_500mm.wav"), wBig); Wav(Path.Combine(dir, "cram_rush.wav"), cramS);
+Wav(Path.Combine(dir, "underwater_creak.wav"), creakS); Wav(Path.Combine(dir, "underwater_bubbles.wav"), bub); Wav(Path.Combine(dir, "sonar_ping.wav"), pingS);
 Console.WriteLine("all checks passed, previews written");

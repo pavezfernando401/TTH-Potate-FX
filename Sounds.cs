@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using BrilliantSkies.Core.Logger;
+using BrilliantSkies.Core.Pooling;
+using BrilliantSkies.Ftd.Game.Pools;
 using BrilliantSkies.PlayerProfiles;
 using ToTheHorizon;
 using ToTheHorizon.Clouds;
@@ -20,6 +22,10 @@ namespace TTHFerchoFX
         private readonly List<MainConstruct> gone = new List<MainConstruct>();
         private AudioClip[] thunder; // index 0 = close crack ... last = far rumble
         private AudioClip[] boom;
+        private AudioClip[] whistle; // one per calibre step
+        private AudioClip cram, creak, bubbles, ping;
+        private readonly Dictionary<Projectile, float> whistled = new Dictionary<Projectile, float>();
+        private float nextShellScan, nextCreak, nextBubbles, nextPing;
         private AudioSource[] shots;
         private AudioSource wind, rain, surf;
         private readonly List<AudioLowPassFilter> filters = new List<AudioLowPassFilter>();
@@ -34,6 +40,14 @@ namespace TTHFerchoFX
         public void TestThunder(bool far) => Queue(0f, thunder[far ? thunder.Length - 1 : 0], Master() * SoundRules.ThunderLevel * (far ? 0.6f : 1f), 0f, 1f);
         public void TestBoom() => Queue(0f, boom[rnd.Next(boom.Length)], Master() * SoundRules.BoomLevel, 0f, 1f);
         private static float Master() => 1f;
+        public void TestWhistle(int bucket) => Queue(0f, bucket < 0 ? cram : whistle[bucket],
+            FerchoConfig.Get().D.WhistleVolume * (bucket < 0 ? 0.8f : SoundRules.WhistleVolume(bucket, 0f)), 0f, 1f);
+        public void TestUnderwater()
+        {
+            Queue(0f, creak, 0.7f, -0.4f, 1f);
+            Queue(0.8f, bubbles, 0.5f, 0.3f, 1f);
+            Queue(1.6f, ping, 0.35f, 0f, 1f);
+        }
 
         private void Start()
         {
@@ -44,7 +58,15 @@ namespace TTHFerchoFX
                 thunder[i] = Clip("tth_thunder" + i, SoundSynth.Thunder(100 + i, i / (float)(thunder.Length - 1)));
             boom = new[] { Clip("tth_boom0", SoundSynth.SonicBoom(7)), Clip("tth_boom1", SoundSynth.SonicBoom(8)) };
 
-            shots = new AudioSource[4];
+            whistle = new AudioClip[SoundRules.WhistleSizes];
+            for (int i = 0; i < whistle.Length; i++)
+                whistle[i] = Clip("tth_whistle" + i, SoundSynth.Whistle(200 + i, i / (float)(whistle.Length - 1)));
+            cram = Clip("tth_cram", SoundSynth.CramRush(300));
+            creak = Clip("tth_creak", SoundSynth.Creak(400));
+            bubbles = Clip("tth_bubbles", SoundSynth.Bubbles(500));
+            ping = Clip("tth_ping", SoundSynth.Ping());
+
+            shots = new AudioSource[8];
             for (int i = 0; i < shots.Length; i++) shots[i] = Source(null, false);
             wind = Source(Clip("tth_wind", SoundSynth.Loop(SoundSynth.Bed.Wind, 1, 14f)), true);
             rain = Source(Clip("tth_rain", SoundSynth.Loop(SoundSynth.Bed.Rain, 2, 10f)), true);
@@ -109,6 +131,12 @@ namespace TTHFerchoFX
 
                 ListenForLightning(camPos, origin, cam.transform.right, master * cfg.ThunderVolume);
                 ListenForBooms(camPos, cam.transform.right, master * cfg.BoomVolume);
+                if (cfg.WhistleVolume > 0f && Time.time >= nextShellScan)
+                {
+                    nextShellScan = Time.time + ShellScanStep;
+                    ListenForShells(camPos, cam.transform.right, master * cfg.WhistleVolume);
+                }
+                if (cfg.UnderwaterOn && altitude < -2f) Underwater();
                 PlayDue();
             }
             catch (Exception ex)
@@ -183,9 +211,67 @@ namespace TTHFerchoFX
             }
         }
 
+        private const float ShellScanStep = 0.05f;
+
+        // Shells about to pass the camera: start the clip so its loudest point lands on the moment of passing.
+        private void ListenForShells(Vector3 camPos, Vector3 right, float master)
+        {
+            float now = Time.time;
+            if (whistled.Count > 300)
+            {
+                gone2.Clear();
+                foreach (var kv in whistled) if (now - kv.Value > 4f) gone2.Add(kv.Key);
+                foreach (var k in gone2) whistled.Remove(k);
+            }
+            if (Pooler.GetPoolOnlyIfExists(out AdvProjectilePool aps))
+                foreach (var p in aps.PoolArray)
+                    if (p != null && p.IsActive) Shell(p, false, camPos, right, master, now);
+            if (Pooler.GetPoolOnlyIfExists(out ProjectilePool simple))
+                foreach (var p in simple.PoolArray)
+                    if (p != null && p.IsActive) Shell(p, false, camPos, right, master, now);
+            if (Pooler.GetPoolOnlyIfExists(out CramProjectilePool crams) && crams.ActiveShells != null)
+                foreach (var p in crams.ActiveShells)
+                    if (p != null && p.IsActive) Shell(p, true, camPos, right, master, now);
+        }
+
+        private readonly List<Projectile> gone2 = new List<Projectile>();
+
+        private void Shell(Projectile p, bool isCram, Vector3 camPos, Vector3 right, float master, float now)
+        {
+            Vector3 r = p.Position - camPos;
+            if (r.sqrMagnitude > 4000f * 4000f) return; // far: cheap reject
+            Vector3 v = p.Velocity;
+            float v2 = v.sqrMagnitude;
+            if (v2 < 100f) return;
+            float tca = -Vector3.Dot(r, v) / v2; // seconds until closest to the camera
+            if (tca <= 0f) return;               // going away
+            int bucket = SoundRules.WhistleBucket(p.Diameter);
+            AudioClip clip = isCram ? cram : whistle[bucket];
+            float peak = SoundSynth.WhistlePeak * clip.length;
+            if (tca > peak + ShellScanStep * 2f) return; // not yet
+            Vector3 pass = r + v * tca;
+            float miss = pass.magnitude;
+            float vol = isCram ? Mathf.Clamp01(1f - miss / SoundRules.CramRange) * 0.8f : SoundRules.WhistleVolume(bucket, miss);
+            if (vol <= 0.01f) return;
+            if (whistled.TryGetValue(p, out float at) && now - at < 4f) return;
+            whistled[p] = now;
+            Queue(Mathf.Max(0f, tca - peak), clip, master * vol, Vector3.Dot(pass.normalized, right), 0.93f + 0.14f * (float)rnd.NextDouble());
+        }
+
+        // With the camera under the sea: a creak, bubbles and a far sonar ping now and then.
+        private void Underwater()
+        {
+            float now = Time.time;
+            if (nextCreak == 0f) { nextCreak = now + 2f; nextBubbles = now + 4f; nextPing = now + 8f; }
+            float pan() => (float)rnd.NextDouble() * 1.6f - 0.8f;
+            if (now >= nextCreak) { nextCreak = now + 6f + 8f * (float)rnd.NextDouble(); Queue(0f, creak, 0.5f + 0.3f * (float)rnd.NextDouble(), pan(), 0.8f + 0.4f * (float)rnd.NextDouble()); }
+            if (now >= nextBubbles) { nextBubbles = now + 4f + 6f * (float)rnd.NextDouble(); Queue(0f, bubbles, 0.4f, pan(), 0.9f + 0.3f * (float)rnd.NextDouble()); }
+            if (now >= nextPing) { nextPing = now + 20f + 15f * (float)rnd.NextDouble(); Queue(0f, ping, 0.3f, pan(), 1f); }
+        }
+
         private void Queue(float delay, AudioClip clip, float volume, float pan, float pitch)
         {
-            if (pending.Count >= 12) return;
+            if (pending.Count >= 16) return;
             pending.Add(new Pending { at = Time.time + delay, clip = clip, volume = volume, pan = Mathf.Clamp(pan, -1f, 1f) * 0.8f, pitch = pitch });
         }
 

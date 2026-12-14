@@ -23,6 +23,8 @@ namespace TTHFerchoFX
                 harmony.Patch(AccessTools.Method(typeof(OptionsMenuUi), "BuildInterface"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(AddMenu))));
                 Guard.Install(harmony);
+                try { Shake.Install(harmony); }
+                catch (Exception ex) { AdvLogger.LogError("TTH FERCHO FX - camera shake patch failed: " + ex.Message, (LogOptions)0); }
                 harmony.Patch(AccessTools.Method(typeof(ToTheHorizon.Clouds.TTH_Weather), "Sample"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(Dev), nameof(Dev.WeatherPostfix))));
             }
@@ -49,7 +51,8 @@ namespace TTHFerchoFX
                 go.AddComponent<KillCam>();
                 go.AddComponent<Sky>();
                 go.AddComponent<EngineRange>();
-                AdvLogger.LogInfo("TTH FERCHO FX - on: sounds, engine range, kill cam, sky, GPU guard, options menu", (LogOptions)0);
+                go.AddComponent<ShakeUndo>().shake = go.AddComponent<Shake>();
+                AdvLogger.LogInfo("TTH FERCHO FX - on: sounds, shell whistles, underwater, engine range, camera shake, kill cam, sky, GPU guard, options menu", (LogOptions)0);
             }
             catch (Exception ex)
             {

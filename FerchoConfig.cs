@@ -24,6 +24,10 @@ namespace TTHFerchoFX
             public float RainVolume = 1f;
             public float SurfVolume = 1f;
             public float EngineRange = 2500f;
+            public float WhistleVolume = 1f;
+            public bool UnderwaterOn = true;
+            public bool ShakeOn = true;
+            public float ShakeStrength = 1f;
 
             public bool KillCamOn = true;
             public float KillCamSeconds = 4f;
@@ -59,6 +63,8 @@ namespace TTHFerchoFX
             Slider(sounds, "Wind", 0f, 2f, 0.05f, 1f, c => c.D.WindVolume, (c, f) => c.D.WindVolume = f, "1 = normal, 2 = double.");
             Slider(sounds, "Rain", 0f, 2f, 0.05f, 1f, c => c.D.RainVolume, (c, f) => c.D.RainVolume = f, "1 = normal, 2 = double.");
             Slider(sounds, "Engine sound range (m)", 300f, 6000f, 100f, 2500f, c => c.D.EngineRange, (c, f) => c.D.EngineRange = Mathf.Round(f), "Engines start to be heard at this distance and get louder as they come closer. The game's own is 300 m.");
+            Slider(sounds, "Shell whistle", 0f, 2f, 0.05f, 1f, c => c.D.WhistleVolume, (c, f) => c.D.WhistleVolume = f, "Shells passing close to the camera whistle; the sound grows with the calibre in 50 mm steps up to 500 mm. CRAM shells rush like a train. 0 = off.");
+            Toggle(sounds, "Underwater ambience", "With the camera under the sea: hull creaks, bubbles and a far sonar ping now and then.", (c, b) => c.D.UnderwaterOn = b, c => c.D.UnderwaterOn);
             Slider(sounds, "Surf", 0f, 2f, 0.05f, 1f, c => c.D.SurfVolume, (c, f) => c.D.SurfVolume = f, "1 = normal, 2 = double.");
 
             var kill = Table("Kill cam");
@@ -67,6 +73,10 @@ namespace TTHFerchoFX
             Slider(kill, "Duration (s)", 2f, 8f, 0.5f, 4f, c => c.D.KillCamSeconds, (c, f) => c.D.KillCamSeconds = f, "Length of the shot in real seconds.");
             Slider(kill, "Max distance (m)", 500f, 6000f, 100f, 3000f, c => c.D.KillCamRange, (c, f) => c.D.KillCamRange = Mathf.Round(f), "Only enemies dying closer than this to the camera.");
             Slider(kill, "Time between kill cams (s)", 5f, 60f, 1f, 20f, c => c.D.KillCamCooldown, (c, f) => c.D.KillCamCooldown = Mathf.Round(f), "Minimum seconds from one kill cam to the next.");
+
+            var shake = Table("Camera shake");
+            Toggle(shake, "Camera shake on", "Explosions close to the camera shake it; bigger and closer shake more.", (c, b) => c.D.ShakeOn = b, c => c.D.ShakeOn);
+            Slider(shake, "Strength", 0.1f, 2f, 0.05f, 1f, c => c.D.ShakeStrength, (c, f) => c.D.ShakeStrength = f, "1 = normal, 2 = double.");
 
             var sky = Table("Sky and sea");
             Toggle(sky, "Moon", "A moon opposite the sun: bright at night, pale by day. Clouds pass in front of it.", (c, b) => c.D.MoonOn = b, c => c.D.MoonOn);
@@ -77,6 +87,12 @@ namespace TTHFerchoFX
             Button(dev, "Play thunder (close)", "Plays a close thunder crack now.", c => SoundsRunner.Instance?.TestThunder(false));
             Button(dev, "Play thunder (far)", "Plays a far rumble now.", c => SoundsRunner.Instance?.TestThunder(true));
             Button(dev, "Play sonic boom", "Plays a sonic boom now. In play it fires when an aircraft passes within 3 km faster than 125 m/s.", c => SoundsRunner.Instance?.TestBoom());
+            Button(dev, "Play shell whistle (small)", "A 0-50 mm shell passing.", c => SoundsRunner.Instance?.TestWhistle(0));
+            Button(dev, "Play shell whistle (250 mm)", "A 250-300 mm shell passing.", c => SoundsRunner.Instance?.TestWhistle(5));
+            Button(dev, "Play shell whistle (500 mm)", "A 500 mm shell passing.", c => SoundsRunner.Instance?.TestWhistle(SoundRules.WhistleSizes - 1));
+            Button(dev, "Play CRAM rush", "A CRAM shell passing.", c => SoundsRunner.Instance?.TestWhistle(-1));
+            Button(dev, "Play underwater sounds", "A creak, bubbles and a sonar ping (muffled, as under water).", c => SoundsRunner.Instance?.TestUnderwater());
+            Button(dev, "Shake camera", "A big explosion's shake, 2 seconds after you press it so you can close the menu.", c => Shake.Test());
             Button(dev, "Kill cam on nearest vehicle", "Runs the kill cam shot on the vehicle nearest the camera, any team. Close the menu first to watch it.", c => KillCam.Instance?.TestShot());
             Toggle(dev, "Force clear sky", "Overrides To the Horizon's weather: clear.", (c, b) => Dev.Weather = b ? Dev.Sky.Clear : Dev.Sky.Game, c => Dev.Weather == Dev.Sky.Clear);
             Toggle(dev, "Force rain", "Overrides To the Horizon's weather: rain (clouds, rain sound, rainbow chance).", (c, b) => Dev.Weather = b ? Dev.Sky.Rain : Dev.Sky.Game, c => Dev.Weather == Dev.Sky.Rain);

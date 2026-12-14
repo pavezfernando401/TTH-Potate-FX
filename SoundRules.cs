@@ -30,6 +30,20 @@ namespace TTHFerchoFX
 
         public static float BoomVolume(float metres) => 1f / (1f + metres / 1500f);
 
+        // Shell whistles come in 10 calibre steps: 0-50 mm, 50-100 mm, ... 450-500 mm and up.
+        public const int WhistleSizes = 10;
+        public static int WhistleBucket(float diameterMetres) => Clamp((int)(diameterMetres * 1000f / 50f), 0, WhistleSizes - 1);
+        // A shell is heard if it passes closer than this; bigger shells from further away.
+        public static float WhistleRange(int bucket) => 25f + 12f * bucket;
+        // Moderate: small calibres a quiet zip, 500 mm clearly louder; fades with the miss distance.
+        public static float WhistleVolume(int bucket, float miss)
+        {
+            float k = 1f - miss / WhistleRange(bucket);
+            return k <= 0f ? 0f : (0.22f + 0.055f * bucket) * (float)System.Math.Pow(k, 1.3);
+        }
+        public const float CramRange = 120f;
+        private static int Clamp(int v, int lo, int hi) => v < lo ? lo : (v > hi ? hi : v);
+
         // Ambience targets, 0..1. altitude = camera height over the sea in metres.
         public static float Wind(float windSpeed, float altitude)
         {

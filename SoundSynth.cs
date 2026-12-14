@@ -91,6 +91,124 @@ namespace TTHFerchoFX
             return s;
         }
 
+        // Incoming shell whistle. size 0 = small calibre (short high zip) ... 1 = 500 mm (long deep roar).
+        // The loudest point (the shell passing) sits at WhistlePeak of the clip.
+        public const float WhistlePeak = 0.4f;
+        public static float WhistleSeconds(float size) => 0.45f + 1.3f * Clamp01(size);
+
+        public static float[] Whistle(int seed, float size)
+        {
+            var rnd = new Random(seed);
+            size = Clamp01(size);
+            float len = WhistleSeconds(size);
+            var s = new float[(int)(len * Rate)];
+            float f0 = Lerp(2600f, 420f, (float)Math.Sqrt(size));
+            double phase = 0;
+            float lp = 0f, brown = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = (float)i / s.Length;
+                // Doppler: higher while closing, drops as it passes.
+                float pass = (float)(1.0 / (1.0 + Math.Exp(-(t - WhistlePeak) * 14.0)));
+                float f = f0 * (1.18f - 0.36f * pass);
+                phase += 2 * Math.PI * f / Rate;
+                float env = t < WhistlePeak ? (float)Math.Pow(t / WhistlePeak, 2.2) : (float)Math.Exp(-(t - WhistlePeak) * (5f - 2.5f * size));
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                lp += 0.25f * (w - lp);
+                brown = brown * 0.996f + w * 0.05f;
+                float tone = (float)Math.Sin(phase) * (0.55f - 0.25f * size);
+                float hiss = lp * (0.6f + 0.3f * size);
+                float roar = brown * 3.5f * size * size; // big shells tear the air
+                s[i] = (tone + hiss + roar) * env;
+            }
+            LowPass(s, Lerp(9000f, 2200f, size));
+            Normalize(s, 1f);
+            SoftClip(s, 1.5f);
+            Normalize(s, 0.95f);
+            return s;
+        }
+
+        // CRAM shell: a slow, heavy "freight train" rush.
+        public static float[] CramRush(int seed)
+        {
+            var rnd = new Random(seed);
+            var s = new float[(int)(2.2f * Rate)];
+            float brown = 0f, lp = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = (float)i / s.Length;
+                float env = t < WhistlePeak ? (float)Math.Pow(t / WhistlePeak, 1.6) : (float)Math.Exp(-(t - WhistlePeak) * 3f);
+                float w = (float)(rnd.NextDouble() * 2 - 1);
+                brown = brown * 0.997f + w * 0.05f;
+                lp += 0.08f * (w - lp);
+                float wobble = 1f + 0.25f * (float)Math.Sin(i * 2 * Math.PI * 7.0 / Rate);
+                s[i] = (brown * 4f + lp * 1.2f) * env * wobble;
+            }
+            LowPass(s, 900f);
+            Normalize(s, 1f);
+            SoftClip(s, 2f);
+            Normalize(s, 0.95f);
+            return s;
+        }
+
+        // Under water: hull creak (low groaning partials gliding down) and a sonar ping with two echoes.
+        public static float[] Creak(int seed)
+        {
+            var rnd = new Random(seed);
+            var s = new float[(int)(1.6f * Rate)];
+            float f = 55f + 40f * (float)rnd.NextDouble();
+            double ph = 0;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = (float)i / s.Length;
+                ph += 2 * Math.PI * f * (1f - 0.25f * t) / Rate;
+                float env = (float)Math.Sin(Math.PI * t) * (0.7f + 0.3f * (float)Math.Sin(t * 37f));
+                s[i] = env * (float)(Math.Sin(ph) + 0.5 * Math.Sin(2.01 * ph) + 0.3 * Math.Sin(3.03 * ph) + 0.15 * (rnd.NextDouble() * 2 - 1));
+            }
+            LowPass(s, 600f);
+            Normalize(s, 0.9f);
+            return s;
+        }
+
+        // A short burst of rising bubbles.
+        public static float[] Bubbles(int seed)
+        {
+            var rnd = new Random(seed);
+            var s = new float[(int)(1.5f * Rate)];
+            int n = 6 + rnd.Next(6);
+            for (int b = 0; b < n; b++)
+            {
+                int o = (int)(rnd.NextDouble() * 1.2 * Rate);
+                float f = 250f + 500f * (float)rnd.NextDouble(), amp = 0.4f + 0.6f * (float)rnd.NextDouble();
+                double ph = 0;
+                for (int i = 0; o + i < s.Length && i < 0.12f * Rate; i++)
+                {
+                    float t = (float)i / Rate;
+                    ph += 2 * Math.PI * f * (1f + 4f * t) / Rate; // a bubble's pitch rises as it closes
+                    s[o + i] += amp * (float)Math.Exp(-t * 35f) * (float)Math.Sin(ph);
+                }
+            }
+            Normalize(s, 0.8f);
+            return s;
+        }
+
+        public static float[] Ping()
+        {
+            var s = new float[(int)(3.2f * Rate)];
+            foreach (var (at, gain) in new[] { (0f, 1f), (0.9f, 0.35f), (1.8f, 0.15f) })
+            {
+                int o = (int)(at * Rate);
+                for (int i = 0; o + i < s.Length && i < 1.3f * Rate; i++)
+                {
+                    float t = (float)i / Rate;
+                    float env = Math.Min(1f, t / 0.005f) * (float)Math.Exp(-t * 3.2f);
+                    s[o + i] += gain * env * (float)Math.Sin(2 * Math.PI * 650.0 * t);
+                }
+            }
+            Normalize(s, 0.8f);
+            return s;
+        }
+
         private static void NWave(float[] s, int at, float seconds, float amp)
         {
             int len = (int)(seconds * Rate);
