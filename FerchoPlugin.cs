@@ -26,10 +26,12 @@ namespace TTHFerchoFX
                 Guard.Install(harmony);
                 harmony.Patch(AccessTools.Method(typeof(DirectionalSun), "Update"),
                     postfix: new HarmonyMethod(AccessTools.Method(typeof(FerchoPlugin), nameof(CatchSun))));
+                harmony.Patch(AccessTools.Method(typeof(ToTheHorizon.Clouds.TTH_Weather), "Sample"),
+                    postfix: new HarmonyMethod(AccessTools.Method(typeof(Dev), nameof(Dev.WeatherPostfix))));
             }
             catch (Exception ex)
             {
-                AdvLogger.LogError("TTH FERCHO FX - a patch failed (menu or sun): " + ex.Message, (LogOptions)0);
+                AdvLogger.LogError("TTH FERCHO FX - a patch failed (menu, sun or weather): " + ex.Message, (LogOptions)0);
             }
             GameEvents.StartEvent.RegWithEvent((Action)OnStart, false);
         }

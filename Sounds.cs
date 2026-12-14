@@ -28,8 +28,16 @@ namespace TTHFerchoFX
         private int played;
         private System.Random rnd = new System.Random();
 
+        public static SoundsRunner Instance;
+
+        // Developer buttons: play right now, in front of the camera.
+        public void TestThunder(bool far) => Queue(0f, thunder[far ? thunder.Length - 1 : 0], Master() * SoundRules.ThunderLevel * (far ? 0.6f : 1f), 0f, 1f);
+        public void TestBoom() => Queue(0f, boom[rnd.Next(boom.Length)], Master() * SoundRules.BoomLevel, 0f, 1f);
+        private static float Master() => ProfileManager.Instance.GetModule<MAudio>().SoundVolume;
+
         private void Start()
         {
+            Instance = this;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             thunder = new AudioClip[4];
             for (int i = 0; i < thunder.Length; i++)

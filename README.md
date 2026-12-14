@@ -7,7 +7,8 @@ An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Need
 | Feature | What it does |
 |---|---|
 | Thunder with delay | Lightning flashes first, thunder arrives later by distance (about 3 s per km); far thunder is deeper and duller. |
-| Sonic boom | A double boom when an aircraft passes close faster than sound. |
+| Sonic boom | A double boom when an aircraft passes within 3 km faster than 125 m/s (game feel, not real physics). |
+| Long-range engines | Engines can be heard up to a set range (default 2 km) instead of the game's 300 m. |
 | Weather ambience | Wind, rain and surf loops that follow To the Horizon's weather; muffled underwater. |
 | Kill cam | When an enemy dies within range and on screen: a slow orbit shot with the game's own slow motion, then your camera returns. Any key cancels. At most once every 20 s (configurable). |
 | Moon | Opposite the sun, bright at night, pale by day, behind the clouds. |
@@ -17,6 +18,11 @@ An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Need
 
 All sounds are generated in code; the sky effects use procedural meshes, no textures.
 Everything can be switched or tuned in **Options > TTH Fercho FX**.
+
+### Developer section
+
+At the bottom of the options page, for testing (not saved, resets on restart): play thunder or a sonic boom now,
+run the kill cam on the nearest vehicle, force clear / rain / storm weather, force the rainbow, force night effects.
 
 ## Install
 

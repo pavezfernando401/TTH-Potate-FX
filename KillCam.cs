@@ -28,10 +28,36 @@ namespace TTHFerchoFX
         private Vector3 centre;
         private float radius, angle, endsAt;
 
+        public static KillCam Instance;
+        private void Awake() => Instance = this;
+
+        // Developer button: shot on the nearest vehicle, any team, no cooldown.
+        public void TestShot() => testAt = Time.unscaledTime + 2f; // time to close the menu first
+
+        private float testAt = -1f, startedAt;
+
+        private void RunTest()
+        {
+            testAt = -1f;
+            if (mode != null) return;
+            Camera cam = Camera.main;
+            var list = StaticConstructablesManager.Constructables;
+            if (cam == null || list == null) return;
+            MainConstruct best = null; float bestD = float.MaxValue;
+            foreach (var mc in list)
+            {
+                if (mc == null || ((AllConstruct)mc).Destroyed || ((AllConstruct)mc).myTransform == null) continue;
+                float d = Vector3.Distance(cam.transform.position, ((AllConstruct)mc).myTransform.position);
+                if (d < bestD) { bestD = d; best = mc; }
+            }
+            if (best != null) StartShot(best, ((AllConstruct)best).myTransform.position, cam, bestD, FerchoConfig.Get().D);
+        }
+
         private void Update()
         {
             try
             {
+                if (testAt > 0f && Time.unscaledTime >= testAt) RunTest();
                 if (mode != null) { RunShot(); return; }
                 if (Time.unscaledTime < nextScan) return;
                 nextScan = Time.unscaledTime + ScanEvery;
@@ -111,6 +137,7 @@ namespace TTHFerchoFX
             Vector3 from = cam.transform.position - pos;
             angle = Mathf.Atan2(from.z, from.x);
             endsAt = Time.unscaledTime + cfg.KillCamSeconds;
+            startedAt = Time.unscaledTime;
 
             var go = new GameObject("Fercho KillCam");
             anchor = go.transform;
@@ -132,7 +159,8 @@ namespace TTHFerchoFX
         {
             var cm = CameraManager.GetSingleton();
             bool stillOurs = cm != null && cm.CamControl != null && cm.CamControl.CurrentMode == mode;
-            if (!stillOurs || Time.unscaledTime >= endsAt || Input.anyKeyDown) { EndShot(); return; }
+            bool cancel = Input.anyKeyDown && Time.unscaledTime - startedAt > 0.5f;
+            if (!stillOurs || Time.unscaledTime >= endsAt || cancel) { EndShot(); return; }
 
             if (target != null && !((AllConstruct)target).Destroyed && ((AllConstruct)target).myTransform != null)
                 centre = Vector3.Lerp(centre, ((AllConstruct)target).myTransform.position, 0.2f);

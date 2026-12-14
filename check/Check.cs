@@ -20,7 +20,7 @@ var b = new BoomDetector(); int fired = 0;
 for (int i = 0; i <= 40; i++) { float x = -2000 + i * 100; if (b.Update(MathF.Sqrt(x*x + 300*300), 400, i * 0.25f)) fired++; }
 A(fired == 1, "one boom per supersonic pass, got " + fired);
 var slow = new BoomDetector(); fired = 0;
-for (int i = 0; i <= 40; i++) { float x = -2000 + i * 100; if (slow.Update(MathF.Sqrt(x*x + 300*300), 250, i * 0.25f)) fired++; }
+for (int i = 0; i <= 40; i++) { float x = -2000 + i * 100; if (slow.Update(MathF.Sqrt(x*x + 300*300), 100, i * 0.25f)) fired++; }
 A(fired == 0, "subsonic pass is silent");
 
 // Kill cam gate

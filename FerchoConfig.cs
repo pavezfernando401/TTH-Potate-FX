@@ -2,6 +2,7 @@ using System;
 using BrilliantSkies.PlayerProfiles;
 using BrilliantSkies.Ui.Consoles;
 using BrilliantSkies.Ui.Consoles.Getters;
+using BrilliantSkies.Ui.Consoles.Interpretters.Subjective.Buttons;
 using BrilliantSkies.Ui.Consoles.Interpretters.Subjective.Choices;
 using BrilliantSkies.Ui.Consoles.Interpretters.Subjective.Numbers;
 using BrilliantSkies.Ui.Consoles.Segments;
@@ -71,6 +72,17 @@ namespace TTHFerchoFX
             Toggle(sky, "Moon", "A moon opposite the sun: bright at night, pale by day. Clouds pass in front of it.", (c, b) => c.D.MoonOn = b, c => c.D.MoonOn);
             Toggle(sky, "Rainbow", "Appears opposite the sun when it rains and the sun is low.", (c, b) => c.D.RainbowOn = b, c => c.D.RainbowOn);
             Toggle(sky, "Glowing sea at night", "Moving ships leave a glowing blue wake at night.", (c, b) => c.D.GlowingSeaOn = b, c => c.D.GlowingSeaOn);
+
+            var dev = Table("Developer (for testing; not saved, resets on restart)");
+            Button(dev, "Play thunder (close)", "Plays a close thunder crack now.", c => SoundsRunner.Instance?.TestThunder(false));
+            Button(dev, "Play thunder (far)", "Plays a far rumble now.", c => SoundsRunner.Instance?.TestThunder(true));
+            Button(dev, "Play sonic boom", "Plays a sonic boom now. In play it fires when an aircraft passes within 3 km faster than 125 m/s.", c => SoundsRunner.Instance?.TestBoom());
+            Button(dev, "Kill cam on nearest vehicle", "Runs the kill cam shot on the vehicle nearest the camera, any team. Close the menu first to watch it.", c => KillCam.Instance?.TestShot());
+            Toggle(dev, "Force clear sky", "Overrides To the Horizon's weather: clear.", (c, b) => Dev.Weather = b ? Dev.Sky.Clear : Dev.Sky.Game, c => Dev.Weather == Dev.Sky.Clear);
+            Toggle(dev, "Force rain", "Overrides To the Horizon's weather: rain (clouds, rain sound, rainbow chance).", (c, b) => Dev.Weather = b ? Dev.Sky.Rain : Dev.Sky.Game, c => Dev.Weather == Dev.Sky.Rain);
+            Toggle(dev, "Force storm", "Overrides To the Horizon's weather: heavy storm clouds and rain. Lightning still comes from To the Horizon's storm cells.", (c, b) => Dev.Weather = b ? Dev.Sky.Storm : Dev.Sky.Game, c => Dev.Weather == Dev.Sky.Storm);
+            Toggle(dev, "Force rainbow", "Shows the rainbow whatever the weather (it still sits opposite the sun, so it is under the horizon at night).", (c, b) => Dev.ForceRainbow = b, c => Dev.ForceRainbow);
+            Toggle(dev, "Force night effects", "Full moon brightness and glowing wakes even by day.", (c, b) => Dev.ForceNight = b, c => Dev.ForceNight);
         }
 
         private ScreenSegmentTable Table(string heading)
@@ -86,6 +98,11 @@ namespace TTHFerchoFX
         private void Toggle(ScreenSegmentTable t, string label, string tip, Action<FerchoConfig, bool> set, Func<FerchoConfig, bool> get)
         {
             t.AddInterpretter(SubjectiveToggle<FerchoConfig>.Quick(_focus, label, new ToolTip(tip, 200f), set, get));
+        }
+
+        private void Button(ScreenSegmentTable t, string label, string tip, Action<FerchoConfig> act)
+        {
+            t.AddInterpretter(SubjectiveButton<FerchoConfig>.Quick(_focus, label, new ToolTip(tip, 200f), act));
         }
 
         private void Slider(ScreenSegmentTable t, string label, float min, float max, float step, float middle,

@@ -5,7 +5,7 @@ namespace TTHFerchoFX
     {
         public const float SpeedOfSound = 343f;     // m/s
         public const float ThunderMaxRange = 25000f; // farther flashes stay silent
-        public const float BoomSpeed = 340f;         // a vehicle this fast drags a shock cone
+        public const float BoomSpeed = 125f;         // game-feel, not physics: FtD aircraft rarely reach 340 m/s
         public const float BoomRange = 3000f;        // closest pass nearer than this is heard
         public const float BoomCooldown = 6f;        // s per vehicle
 

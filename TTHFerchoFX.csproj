@@ -20,6 +20,7 @@
     <Compile Include="Sky.cs" />
     <Compile Include="SkyRules.cs" />
     <Compile Include="EngineRange.cs" />
+    <Compile Include="Dev.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="Core"><HintPath>$(GameManaged)\Core.dll</HintPath><Private>false</Private></Reference>

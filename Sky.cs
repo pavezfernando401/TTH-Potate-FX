@@ -100,7 +100,7 @@ namespace TTHFerchoFX
                     Vector3 dir = (Quaternion.AngleAxis(25f, Vector3.Cross(toSun, Vector3.up).normalized) * -toSun).normalized;
                     if (dir.y > -0.05f)
                     {
-                        float a = SkyRules.MoonAlpha(sunY);
+                        float a = Dev.ForceNight ? 1f : SkyRules.MoonAlpha(sunY);
                         blend.color = new Color(1f, 1f, 1f, a);
                         float s = d * Mathf.Tan(MoonRadiusDeg * Mathf.Deg2Rad);
                         skyCmd.DrawMesh(moon, Matrix4x4.TRS(camPos + dir * d, Quaternion.LookRotation(dir), Vector3.one * s), blend);
@@ -109,7 +109,7 @@ namespace TTHFerchoFX
 
                 if (cfg.RainbowOn)
                 {
-                    float k = SkyRules.Rainbow(sunY, TTH_Weather.Rain, underwater) * 0.45f;
+                    float k = (Dev.ForceRainbow ? 1f : SkyRules.Rainbow(sunY, TTH_Weather.Rain, underwater)) * 0.45f;
                     if (k > 0.001f)
                     {
                         rainbowMat.color = new Color(k, k, k, 1f);
@@ -117,7 +117,7 @@ namespace TTHFerchoFX
                     }
                 }
 
-                float night = SkyRules.Night(sunY);
+                float night = Dev.ForceNight ? 1f : SkyRules.Night(sunY);
                 if (cfg.GlowingSeaOn && night > 0.01f && BuildWakes(night))
                 {
                     additive.color = Color.white;
