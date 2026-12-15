@@ -1,4 +1,4 @@
-# TTH Fercho FX
+# TTH Potate FX
 
 An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Needs To the Horizon installed; it loads after it.
 
@@ -22,7 +22,7 @@ An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Need
 | GPU hang guard | On a long GPU stall it drops To the Horizon's frame budget to level 2 for 90 s (level 1 in storms) to avoid driver timeouts. |
 
 All sounds are generated in code; the sky effects use procedural meshes, no textures.
-Everything can be switched or tuned in **Options > TTH Fercho FX**.
+Everything can be switched or tuned in **Options > TTH Potate FX**.
 
 ### Developer section
 
@@ -31,16 +31,16 @@ run the kill cam on the nearest vehicle, force clear / rain / storm weather, for
 
 ## Install
 
-1. Build (below) or take `TTHFerchoFX.dll`.
-2. Create `%USERPROFILE%\AppData\LocalLow\Brilliant Skies\From_The_Depths\Mods\TTHFerchoFX\`.
-3. Put `TTHFerchoFX.dll` and the two files from `release/` (`plugin.json`, `header.header`) in it.
+1. Build (below) or take `TTHPotateFX.dll`.
+2. Create `%USERPROFILE%\AppData\LocalLow\Brilliant Skies\From_The_Depths\Mods\TTHPotateFX\`.
+3. Put `TTHPotateFX.dll` and the two files from `release/` (`plugin.json`, `header.header`) in it.
 
 ## Build
 
-Needs the .NET SDK (netstandard2.1) and a game install. Paths to the game's `Managed` folder and to To the Horizon's DLLs are the `GameManaged` and `TthDll` properties in `TTHFerchoFX.csproj`.
+Needs the .NET SDK (netstandard2.1) and a game install. Paths to the game's `Managed` folder and to To the Horizon's DLLs are the `GameManaged` and `TthDll` properties in `TTHPotateFX.csproj`.
 
 ```
-dotnet build TTHFerchoFX.csproj -c Release
+dotnet build TTHPotateFX.csproj -c Release
 ```
 
 `check/` holds a small self-check of the rules and sound synthesis (`dotnet run` there); it also writes WAV previews to `preview/`.

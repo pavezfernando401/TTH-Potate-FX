@@ -6,7 +6,7 @@ using BrilliantSkies.Ftd.Game.Pools;
 using HarmonyLib;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Gunfire: deeper by calibre close up (the game's own sound, re-pitched), and a distant thump far away
     // where the game no longer plays anything.
@@ -30,7 +30,7 @@ namespace TTHFerchoFX
         private static void GunPrefix(Vector3 gameWorldPosition, float gaugeMeters)
         {
             float mm = gaugeMeters * 1000f;
-            pitch = FerchoConfig.Get().D.DeeperGuns ? SoundRules.GunPitch(mm) : 1f;
+            pitch = PotateConfig.Get().D.DeeperGuns ? SoundRules.GunPitch(mm) : 1f;
             Add(gameWorldPosition, mm);
         }
 

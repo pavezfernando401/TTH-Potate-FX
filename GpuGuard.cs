@@ -7,7 +7,7 @@ using ToTheHorizon.Perf;
 using ToTheHorizon.Photo;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     public static class Guard
     {
@@ -17,12 +17,12 @@ namespace TTHFerchoFX
             {
                 var tick = AccessTools.Method(typeof(TTH_FrameBudget), "Tick");
                 harmony.Patch(tick, postfix: new HarmonyMethod(AccessTools.Method(typeof(Guard), nameof(Postfix))));
-                AdvLogger.LogInfo("TTH FERCHO FX - GPU GUARD: on (GPU spike >= " + GuardRules.SpikeMs + " ms -> budget level 2 for "
+                AdvLogger.LogInfo("TTH POTATE FX - GPU GUARD: on (GPU spike >= " + GuardRules.SpikeMs + " ms -> budget level 2 for "
                     + GuardRules.HoldSeconds + " s; storm -> level 1 at least)", (LogOptions)0);
             }
             catch (Exception ex)
             {
-                AdvLogger.LogError("TTH FERCHO FX - GPU GUARD: could not hook TTH_FrameBudget.Tick, guard off: " + ex.Message, (LogOptions)0);
+                AdvLogger.LogError("TTH POTATE FX - GPU GUARD: could not hook TTH_FrameBudget.Tick, guard off: " + ex.Message, (LogOptions)0);
             }
         }
         private static readonly FieldInfo fastSince = AccessTools.Field(typeof(TTH_FrameBudget), "fastSince");
@@ -78,7 +78,7 @@ namespace TTHFerchoFX
         {
             if (logged >= 60) return;
             logged++;
-            AdvLogger.LogInfo("TTH FERCHO FX - GPU GUARD: " + text, (LogOptions)128);
+            AdvLogger.LogInfo("TTH POTATE FX - GPU GUARD: " + text, (LogOptions)128);
         }
     }
 }

@@ -1,4 +1,4 @@
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     public static class ShakeRules
     {

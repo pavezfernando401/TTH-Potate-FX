@@ -1,4 +1,4 @@
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Pure decision for the kill cam (no Unity), checked outside the game.
     public sealed class KillCamGate

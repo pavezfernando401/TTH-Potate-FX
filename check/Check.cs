@@ -1,4 +1,4 @@
-using System; using System.IO; using TTHFerchoFX;
+using System; using System.IO; using TTHPotateFX;
 static void A(bool c, string m) { if (!c) throw new Exception("FAIL: " + m); }
 static int Crossings(float[] s) { int n = 0; for (int i = 1; i < s.Length; i++) if ((s[i-1] < 0) != (s[i] < 0)) n++; return n; }
 static void Ok(float[] s, string m) { foreach (var v in s) A(!float.IsNaN(v) && Math.Abs(v) <= 1f, m + " in range"); }

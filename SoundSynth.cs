@@ -1,6 +1,6 @@
 using System;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Procedural sounds: filtered noise and envelopes. No Unity, no sound files.
     public static class SoundSynth

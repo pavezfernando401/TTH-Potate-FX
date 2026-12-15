@@ -1,6 +1,6 @@
 using System;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Pure numbers for the sky effects (no Unity), checked outside the game. sunY = sine of the sun's elevation.
     public static class SkyRules

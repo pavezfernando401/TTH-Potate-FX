@@ -1,4 +1,4 @@
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Pure decision rules (no Unity), so they can be checked outside the game.
     public static class GuardRules

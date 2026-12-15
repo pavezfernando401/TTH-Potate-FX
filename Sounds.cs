@@ -11,7 +11,7 @@ using ToTheHorizon.FFTWave;
 using ToTheHorizon.Weather;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     public class SoundsRunner : MonoBehaviour
     {
@@ -44,8 +44,8 @@ namespace TTHFerchoFX
         public void TestBoom() => Queue(0f, boom[rnd.Next(boom.Length)], Master() * SoundRules.BoomLevel, 0f, 1f);
         private static float Master() => 1f;
         public void TestWhistle(int bucket) => Queue(0f, bucket < 0 ? cram : whistle[bucket],
-            FerchoConfig.Get().D.WhistleVolume * (bucket < 0 ? 0.8f : SoundRules.WhistleVolume(bucket, 0f)), 0f, 1f);
-        public void TestFarGun(int size) => Queue(0f, farGun[size], FerchoConfig.Get().D.FarGunVolume * (0.35f + 0.1f * size), 0.3f, 1f);
+            PotateConfig.Get().D.WhistleVolume * (bucket < 0 ? 0.8f : SoundRules.WhistleVolume(bucket, 0f)), 0f, 1f);
+        public void TestFarGun(int size) => Queue(0f, farGun[size], PotateConfig.Get().D.FarGunVolume * (0.35f + 0.1f * size), 0.3f, 1f);
         public void TestUnderwater()
         {
             Queue(0f, creak, 0.7f, -0.4f, 1f);
@@ -82,7 +82,7 @@ namespace TTHFerchoFX
             cloudsInstance = typeof(TTH_CloudsSingleton).GetField("instance", BindingFlags.Static | BindingFlags.NonPublic);
             flashField = typeof(TTH_CloudsSingleton).GetField("flash", BindingFlags.Instance | BindingFlags.NonPublic);
             flashStormField = typeof(TTH_CloudsSingleton).GetField("flashStorm", BindingFlags.Instance | BindingFlags.NonPublic);
-            AdvLogger.LogInfo("TTH FERCHO FX - SOUNDS: on (thunder " + (flashField != null && flashStormField != null ? "hooked" : "NOT found")
+            AdvLogger.LogInfo("TTH POTATE FX - SOUNDS: on (thunder " + (flashField != null && flashStormField != null ? "hooked" : "NOT found")
                 + ", sonic booms, wind/rain/surf); sounds made in " + sw.ElapsedMilliseconds + " ms", (LogOptions)0);
         }
 
@@ -120,7 +120,7 @@ namespace TTHFerchoFX
                 Vector3 camPos = cam.transform.position;
                 Vector3 origin = TTH_Main.Origin;
                 float altitude = camPos.y - origin.y;
-                FerchoConfig.Data cfg = FerchoConfig.Get().D;
+                PotateConfig.Data cfg = PotateConfig.Get().D;
                 // The game already scales every sound by its effects volume (AudioListener.volume); do not apply it twice.
                 float master = cfg.SoundsOn ? 1f : 0f;
                 bool paused = Time.timeScale <= 0f;
@@ -149,7 +149,7 @@ namespace TTHFerchoFX
             }
             catch (Exception ex)
             {
-                if (played++ < 3) AdvLogger.LogError("TTH FERCHO FX - SOUNDS: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
+                if (played++ < 3) AdvLogger.LogError("TTH POTATE FX - SOUNDS: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
             }
         }
 

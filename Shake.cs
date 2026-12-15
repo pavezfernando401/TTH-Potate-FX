@@ -5,7 +5,7 @@ using BrilliantSkies.Ftd.Cameras;
 using HarmonyLib;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Explosions near the camera add "trauma"; the camera turns a little by trauma squared, so small hits
     // barely move it and big close ones jolt it. Applied after the game places the camera, undone before
@@ -42,7 +42,7 @@ namespace TTHFerchoFX
         private void LateUpdate()
         {
             Undo();
-            var cfg = FerchoConfig.Get().D;
+            var cfg = PotateConfig.Get().D;
             Camera cam = Camera.main;
             lock (gate)
             {

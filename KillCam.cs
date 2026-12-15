@@ -6,7 +6,7 @@ using BrilliantSkies.Ftd.Cameras;
 using ToTheHorizon.Photo;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     public class KillCam : MonoBehaviour
     {
@@ -50,7 +50,7 @@ namespace TTHFerchoFX
                 float d = Vector3.Distance(cam.transform.position, ((AllConstruct)mc).myTransform.position);
                 if (d < bestD) { bestD = d; best = mc; }
             }
-            if (best != null) StartShot(best, ((AllConstruct)best).myTransform.position, cam, bestD, FerchoConfig.Get().D);
+            if (best != null) StartShot(best, ((AllConstruct)best).myTransform.position, cam, bestD, PotateConfig.Get().D);
         }
 
         private void Update()
@@ -65,7 +65,7 @@ namespace TTHFerchoFX
             }
             catch (Exception ex)
             {
-                if (errors++ < 3) AdvLogger.LogError("TTH FERCHO FX - KILL CAM: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
+                if (errors++ < 3) AdvLogger.LogError("TTH POTATE FX - KILL CAM: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
                 EndShot();
             }
         }
@@ -74,7 +74,7 @@ namespace TTHFerchoFX
         {
             var list = StaticConstructablesManager.Constructables;
             if (list == null) return;
-            var cfg = FerchoConfig.Get().D;
+            var cfg = PotateConfig.Get().D;
             Camera cam = Camera.main;
             foreach (var w in alive.Values) w.seen = false;
 
@@ -107,7 +107,7 @@ namespace TTHFerchoFX
             foreach (var mc in lost) { var w = alive[mc]; alive.Remove(mc); if (!massRemoval) Died(null, w, cfg, cam); }
         }
 
-        private void Died(MainConstruct mc, Watched w, FerchoConfig.Data cfg, Camera cam)
+        private void Died(MainConstruct mc, Watched w, PotateConfig.Data cfg, Camera cam)
         {
             if (cam == null) return;
             Vector3 v = cam.WorldToViewportPoint(w.pos);
@@ -118,7 +118,7 @@ namespace TTHFerchoFX
             StartShot(mc, w.pos, cam, d, cfg);
         }
 
-        private static bool Busy(FerchoConfig.Data cfg)
+        private static bool Busy(PotateConfig.Data cfg)
         {
             if (!cfg.KillCamOn || Time.timeScale <= 0f) return true;
             if (TTH_VideoMode.Active || TTH_PhotoMode.Active) return true;
@@ -129,7 +129,7 @@ namespace TTHFerchoFX
             return cm == null || cm.CamControl == null;
         }
 
-        private void StartShot(MainConstruct mc, Vector3 pos, Camera cam, float dist, FerchoConfig.Data cfg)
+        private void StartShot(MainConstruct mc, Vector3 pos, Camera cam, float dist, PotateConfig.Data cfg)
         {
             target = mc;
             centre = pos;
@@ -139,7 +139,7 @@ namespace TTHFerchoFX
             endsAt = Time.unscaledTime + cfg.KillCamSeconds;
             startedAt = Time.unscaledTime;
 
-            var go = new GameObject("Fercho KillCam");
+            var go = new GameObject("Potate KillCam");
             anchor = go.transform;
             PlaceAnchor();
             mode = new OrbitMode(anchor);
@@ -149,10 +149,10 @@ namespace TTHFerchoFX
             {
                 // The game's own slow motion, timed in game seconds: at 1/3 speed 0.4x lasts about the whole shot in real time.
                 // It ramps down, holds and ramps back, and ends early if the token goes.
-                slowToken = new GameObject("Fercho SlowMo");
+                slowToken = new GameObject("Potate SlowMo");
                 GameSpeedManager.Instance.TimeSpeedChange(new SlowDownTime(0.4f * cfg.KillCamSeconds, 3f, 0.15f, 0.6f, slowToken.transform));
             }
-            AdvLogger.LogInfo("TTH FERCHO FX - KILL CAM: enemy down " + dist.ToString("0") + " m away", (LogOptions)128);
+            AdvLogger.LogInfo("TTH POTATE FX - KILL CAM: enemy down " + dist.ToString("0") + " m away", (LogOptions)128);
         }
 
         private void RunShot()

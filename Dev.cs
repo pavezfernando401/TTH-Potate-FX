@@ -1,6 +1,6 @@
 using ToTheHorizon.Clouds;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Developer switches from the options menu. Not saved: everything is back to normal after a restart.
     public static class Dev

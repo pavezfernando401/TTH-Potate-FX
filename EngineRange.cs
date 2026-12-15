@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Engines become audible from about `range` metres and grow louder as they close in.
     // Two things fade a game engine sound: the game's own volume (RepetativeSoundTweak, an exponential
@@ -33,7 +33,7 @@ namespace TTHFerchoFX
         {
             if (Time.unscaledTime < next) return;
             next = Time.unscaledTime + 1f;
-            float range = FerchoConfig.Get().D.EngineRange;
+            float range = PotateConfig.Get().D.EngineRange;
 
             // ponytail: scene-wide scan once a second; fine for a few hundred sources, hook AudioSourceMaker if it shows up in profiles.
             foreach (AudioSource a in FindObjectsOfType<AudioSource>())

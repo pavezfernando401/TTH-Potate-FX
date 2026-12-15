@@ -8,7 +8,7 @@ using ToTheHorizon.Clouds;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Moon, rainbow and glowing wakes, drawn with procedural meshes (no textures) through command buffers
     // on the main camera: moon and rainbow right after the sky so To the Horizon's clouds still cover them,
@@ -45,7 +45,7 @@ namespace TTHFerchoFX
         private void Start()
         {
             Shader sh = Shader.Find("Hidden/Internal-Colored");
-            if (sh == null) { AdvLogger.LogError("TTH FERCHO FX - SKY: no shader, sky effects off", (LogOptions)0); enabled = false; return; }
+            if (sh == null) { AdvLogger.LogError("TTH POTATE FX - SKY: no shader, sky effects off", (LogOptions)0); enabled = false; return; }
             blend = NewMat(sh, BlendMode.SrcAlpha, BlendMode.OneMinusSrcAlpha);
             additive = NewMat(sh, BlendMode.One, BlendMode.One);
             rainbowMat = NewMat(sh, BlendMode.One, BlendMode.One);
@@ -53,10 +53,10 @@ namespace TTHFerchoFX
             path = BuildPath();
             moon = BuildMoon();
             rainbow = BuildRainbow();
-            wakes = new Mesh { name = "Fercho Wakes" };
+            wakes = new Mesh { name = "Potate Wakes" };
             wakes.MarkDynamic();
-            skyCmd = new CommandBuffer { name = "Fercho Moon+Rainbow" };
-            seaCmd = new CommandBuffer { name = "Fercho Glowing Sea" };
+            skyCmd = new CommandBuffer { name = "Potate Moon+Rainbow" };
+            seaCmd = new CommandBuffer { name = "Potate Glowing Sea" };
             Camera.onPreCull += Draw;
         }
 
@@ -91,7 +91,7 @@ namespace TTHFerchoFX
             {
                 skyCmd.Clear();
                 seaCmd.Clear();
-                var cfg = FerchoConfig.Get().D;
+                var cfg = PotateConfig.Get().D;
                 // The game's real sun, the same one To the Horizon reads; RenderSettings.sun is not it.
                 // Never touch Instance before the game has made it: the getter creates it, too early, and the game then
                 // throws in FtdEnvironmentManager.GatherDataAndUpdateUs every frame (big FPS loss).
@@ -99,7 +99,7 @@ namespace TTHFerchoFX
                 if (!logged && sunT != null)
                 {
                     logged = true;
-                    AdvLogger.LogInfo("TTH FERCHO FX - SKY: drawing on " + cam.name + " (far " + cam.farClipPlane.ToString("0") + " m), sun "
+                    AdvLogger.LogInfo("TTH POTATE FX - SKY: drawing on " + cam.name + " (far " + cam.farClipPlane.ToString("0") + " m), sun "
                         + (sunT != null ? "found" : "MISSING"), (LogOptions)0);
                 }
                 if (sunT == null) return;
@@ -270,7 +270,7 @@ namespace TTHFerchoFX
                 }
             }
             pathColors = new Color[pathEnv.Length];
-            var m = new Mesh { name = "Fercho Moon Path" };
+            var m = new Mesh { name = "Potate Moon Path" };
             m.MarkDynamic();
             m.SetVertices(vs); m.SetColors(pathColors); m.SetTriangles(ts, 0);
             m.bounds = new Bounds(Vector3.zero, Vector3.one * 1e6f);
@@ -311,7 +311,7 @@ namespace TTHFerchoFX
             Disc(vs, cs, ts, new Vector2(-0.48f, 0.22f), 0.05f, bright, none, 12);
             Disc(vs, cs, ts, new Vector2(0.55f, 0.35f), 0.05f, bright, none, 12);
             Disc(vs, cs, ts, new Vector2(0.30f, -0.50f), 0.06f, new Color(0.7f, 0.7f, 0.72f, 0.5f), new Color(0.7f, 0.7f, 0.72f, 0f), 12);
-            return Make("Fercho Moon", vs, cs, ts);
+            return Make("Potate Moon", vs, cs, ts);
         }
 
         // Ring of directions 40-42.5 degrees around +Z, violet inside, red outside; colours pre-multiplied for additive.
@@ -337,7 +337,7 @@ namespace TTHFerchoFX
                     }
                 }
             }
-            return Make("Fercho Rainbow", vs, cs, ts);
+            return Make("Potate Rainbow", vs, cs, ts);
         }
 
         private static void Disc(List<Vector3> vs, List<Color> cs, List<int> ts, Vector2 o, float r, Color centre, Color edge, int seg)
@@ -384,7 +384,7 @@ namespace TTHFerchoFX
 
         private void Fail(Exception ex)
         {
-            if (errors++ < 3) AdvLogger.LogError("TTH FERCHO FX - SKY: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
+            if (errors++ < 3) AdvLogger.LogError("TTH POTATE FX - SKY: " + ex.GetType().Name + ": " + ex.Message, (LogOptions)0);
         }
 
         private void OnDestroy()

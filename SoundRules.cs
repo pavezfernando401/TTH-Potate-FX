@@ -1,4 +1,4 @@
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
     // Tuning knobs and pure decisions (no Unity), checked outside the game.
     public static class SoundRules

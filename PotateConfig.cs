@@ -10,10 +10,10 @@ using BrilliantSkies.Ui.Consoles.Styles;
 using BrilliantSkies.Ui.Tips;
 using UnityEngine;
 
-namespace TTHFerchoFX
+namespace TTHPotateFX
 {
-    // Saved by the game with the other options, in profile.TTHFerchoFX.
-    public class FerchoConfig : ProfileModule<FerchoConfig.Data>
+    // Saved by the game with the other options, in profile.TTHPotateFX.
+    public class PotateConfig : ProfileModule<PotateConfig.Data>
     {
         public class Data
         {
@@ -43,18 +43,18 @@ namespace TTHFerchoFX
         }
 
         public override ModuleType ModuleType => ModuleType.Options;
-        protected override string FilenameAndExtension => "profile.TTHFerchoFX";
+        protected override string FilenameAndExtension => "profile.TTHPotateFX";
 
         public Data D => Internal;
 
-        public static FerchoConfig Get() => ProfileManager.Instance.GetModule<FerchoConfig>();
+        public static PotateConfig Get() => ProfileManager.Instance.GetModule<PotateConfig>();
     }
 
-    public class FerchoScreen : SuperScreen<FerchoConfig>
+    public class PotateScreen : SuperScreen<PotateConfig>
     {
-        public FerchoScreen(ConsoleWindow window, FerchoConfig config) : base(window, config) { }
+        public PotateScreen(ConsoleWindow window, PotateConfig config) : base(window, config) { }
 
-        public override Content Name => new Content("TTH Fercho FX", new ToolTip("Sounds, kill cam and sky extras", 200f));
+        public override Content Name => new Content("TTH Potate FX", new ToolTip("Sounds, kill cam and sky extras", 200f));
 
         public override void Build()
         {
@@ -117,20 +117,20 @@ namespace TTHFerchoFX
             return t;
         }
 
-        private void Toggle(ScreenSegmentTable t, string label, string tip, Action<FerchoConfig, bool> set, Func<FerchoConfig, bool> get)
+        private void Toggle(ScreenSegmentTable t, string label, string tip, Action<PotateConfig, bool> set, Func<PotateConfig, bool> get)
         {
-            t.AddInterpretter(SubjectiveToggle<FerchoConfig>.Quick(_focus, label, new ToolTip(tip, 200f), set, get));
+            t.AddInterpretter(SubjectiveToggle<PotateConfig>.Quick(_focus, label, new ToolTip(tip, 200f), set, get));
         }
 
-        private void Button(ScreenSegmentTable t, string label, string tip, Action<FerchoConfig> act)
+        private void Button(ScreenSegmentTable t, string label, string tip, Action<PotateConfig> act)
         {
-            t.AddInterpretter(SubjectiveButton<FerchoConfig>.Quick(_focus, label, new ToolTip(tip, 200f), act));
+            t.AddInterpretter(SubjectiveButton<PotateConfig>.Quick(_focus, label, new ToolTip(tip, 200f), act));
         }
 
         private void Slider(ScreenSegmentTable t, string label, float min, float max, float step, float middle,
-            Func<FerchoConfig, float> get, Action<FerchoConfig, float> set, string tip)
+            Func<PotateConfig, float> get, Action<PotateConfig, float> set, string tip)
         {
-            t.AddInterpretter(SubjectiveFloatClampedWithBarFromMiddle<FerchoConfig>.Quick(_focus, min, max, step, middle,
+            t.AddInterpretter(SubjectiveFloatClampedWithBarFromMiddle<PotateConfig>.Quick(_focus, min, max, step, middle,
                 M.m(get), label, set, new ToolTip(tip, 200f)));
         }
     }

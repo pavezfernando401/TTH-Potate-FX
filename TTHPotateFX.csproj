@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <AssemblyName>TTHFerchoFX</AssemblyName>
+    <AssemblyName>TTHPotateFX</AssemblyName>
     <LangVersion>9.0</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GameManaged>E:\SteamLibrary\steamapps\common\From The Depths\From_The_Depths_Data\Managed</GameManaged>
     <TthDll>C:\Users\Fernando Pavez\AppData\LocalLow\Brilliant Skies\From_The_Depths\Mods\TotheHorizon030beta\Source\DLL</TthDll>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="FerchoPlugin.cs" />
-    <Compile Include="FerchoConfig.cs" />
+    <Compile Include="PotatePlugin.cs" />
+    <Compile Include="PotateConfig.cs" />
     <Compile Include="Sounds.cs" />
     <Compile Include="SoundSynth.cs" />
     <Compile Include="SoundRules.cs" />
