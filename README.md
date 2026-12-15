@@ -2,6 +2,12 @@
 
 An add-on for the **To the Horizon** mod for From the Depths (alpha 4.4.x). Needs To the Horizon installed; it loads after it.
 
+## Download and install
+
+Download **[TTHPotateFX.zip](https://github.com/pavezfernando401/TTH-Potate-FX/raw/main/dist/TTHPotateFX.zip)** and extract it into your `Mods` folder.
+
+The `Mods` folder is `%USERPROFILE%\AppData\LocalLow\Brilliant Skies\From_The_Depths\Mods\`. You should end up with `Mods\TTHPotateFX\` next to the To the Horizon folder. Requires From the Depths 4.4.2.2 and To the Horizon 0.3.0.
+
 ## What it adds
 
 | Feature | What it does |
@@ -29,7 +35,7 @@ Everything can be switched or tuned in **Options > TTH Potate FX**.
 At the bottom of the options page, for testing (not saved, resets on restart): play thunder or a sonic boom now,
 run the kill cam on the nearest vehicle, force clear / rain / storm weather, force the rainbow, force night effects.
 
-## Install
+## Build from source
 
 1. Build (below) or take `TTHPotateFX.dll`.
 2. Create `%USERPROFILE%\AppData\LocalLow\Brilliant Skies\From_The_Depths\Mods\TTHPotateFX\`.
